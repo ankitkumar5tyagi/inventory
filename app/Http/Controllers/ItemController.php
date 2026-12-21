@@ -54,19 +54,19 @@ class ItemController extends Controller
      */
     public function store(Request $request)
     {
-       $field = $request->validate([
-            'code' => 'required',
-            'name' => 'nullable',
-            'uom_id' => 'nullable',
+        $field = $request->validate([
+            'code' => ['required', 'string', Rule::unique('items', 'code')],
+            'name' => 'required|string',
+            'uom_id' => 'required|integer|exists:uoms,id',
             'description' => 'nullable',
-            'group_id' => 'nullable',
-            'category_id' => 'nullable',
-            'opening' => 'nullable',
-            'opening_price' => 'nullable',
-            'reorder_level' => 'nullable',
-            'godown_id' => 'required',
+            'group_id' => 'required|integer|exists:groups,id',
+            'category_id' => 'required|integer|exists:categories,id',
+            'opening' => 'nullable|numeric',
+            'opening_price' => 'nullable|numeric',
+            'reorder_level' => 'nullable|numeric',
+            'godown_id' => 'required|exists:godowns,id',
             'location' => 'nullable',
-            'status' => 'nullable'
+            'status' => 'required|boolean',
         ]);
         $user = Auth::user();
         $user->item()->create($field);

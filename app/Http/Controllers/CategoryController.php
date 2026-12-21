@@ -25,7 +25,15 @@ class CategoryController extends Controller
             'description' => 'nullable',
         ]);
 
-        Category::create($field);
+        $category = Category::create($field);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $category->id,
+                'name' => $category->name,
+            ], 201);
+        }
+
         return redirect()->route('category.index');
     }
 

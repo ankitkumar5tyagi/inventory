@@ -35,6 +35,14 @@ class UomController extends Controller
             'description' => 'required'
         ]);
         $uom = Uom::create($field);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $uom->id,
+                'name' => $uom->name,
+            ], 201);
+        }
+
         return redirect()->route('uom.index');
     }
 

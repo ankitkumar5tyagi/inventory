@@ -33,7 +33,15 @@ class GodownController extends Controller
             'name' => 'required',
             'description' => 'required'
         ]);
-        Godown::create($fields);
+        $godown = Godown::create($fields);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $godown->id,
+                'name' => $godown->name,
+            ], 201);
+        }
+
         return redirect()->route('godown.index');
     }
 

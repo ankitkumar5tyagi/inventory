@@ -266,3 +266,58 @@ td form { margin: 0; display: inline; }
     .auth-aside-footer { display: none; }
     .auth-form-wrap { padding: 32px 24px; }
 }
+
+.modal {
+    width: min(440px, calc(100% - 32px));
+    padding: 24px;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .25);
+}
+
+.modal::backdrop {
+    background: rgba(15, 23, 42, .55);
+}
+
+.modal form {
+    display: grid;
+    gap: 14px;
+}
+
+.modal-help {
+    margin: -8px 0 20px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.modal-error {
+    margin: 0;
+    color: #dc2626;
+    font-size: 12px;
+}
+
+.modal-actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.select-with-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.select-with-action select {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.select-with-action .btn {
+    flex: 0 0 auto;
+    min-height: 42px;
+    white-space: nowrap;
+}

@@ -33,7 +33,15 @@ class GroupController extends Controller
             'name'=>'required',
             'description'=> 'required'
         ]);
-        Group::create($fields);
+        $group = Group::create($fields);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $group->id,
+                'name' => $group->name,
+            ], 201);
+        }
+
         return redirect()->route('group.index');
     }
 

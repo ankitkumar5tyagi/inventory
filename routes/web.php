@@ -20,7 +20,23 @@ use GuzzleHttp\Middleware;
 use Illuminate\Support\Facades\Auth;
 
 Route::get('/', function () {
-    return view('welcome');
+    $counts = [
+        'items' => 0,
+        'categories' => 0,
+        'vouchers' => 0,
+        'parties' => 0,
+    ];
+
+    if (Auth::check()) {
+        $counts = [
+            'items' => \App\Models\Item::count(),
+            'categories' => Category::count(),
+            'vouchers' => \App\Models\Voucher::count(),
+            'parties' => Party::count(),
+        ];
+    }
+
+    return view('welcome', compact('counts'));
 });
 
 Route::middleware('guest')->group(function(){

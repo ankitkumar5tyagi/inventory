@@ -4,43 +4,101 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Inventory Management</title>
+    <title>{{ $title ?? 'Inventory Manager' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
-    <main>
-    <header>
-        <nav>
-            <ul class="flex justify-between align-middle">
-                <div class="flex space-x-5">
-                <li><a href="/">Home</a></li>
-                @auth
-                <li><a href="{{ route('uom.index') }}">UOM</a></li>
-                <li><a href="{{ route('group.index') }}">Groups</a></li>
-                <li><a href="{{ route('godown.index') }}">Godowns</a></li>
-                <li><a href="{{ route('category.index') }}">Categories</a></li>
-                <li><a href="{{ route('item.index') }}">Items</a></li>
-                <li><a href="{{ route('voucher.index') }}">Vouchers</a></li>
-                <li><a href="{{ route('partyGroup.index') }}">Parties</a></li>
-                @endauth
-                </div>
+<body class="{{ !Auth::check() ? 'auth-page' : '' }}">
+    <div class="app-shell">
+        @auth
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" href="/" aria-label="Inventory Manager home">
+                <span class="brand-mark">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4.5 7.5 7.5 4 7.5-4M12 20v-8.5"/></svg>
+                </span>
+                <span>Inventory<span>Manager</span></span>
+            </a>
 
-                <div class="flex space-x-5">
-                @auth
-                    <li><a href="{{ route('logout') }}">Logout</a></li>
-                @endauth
-                @guest
-                <li><a href="{{ route('login') }}">Login</a></li>
-                <li><a href="{{ route('register') }}">Register</a></li>
-                @endguest
+            <nav class="side-nav" aria-label="Main navigation">
+                <p class="nav-label">Overview</p>
+                <a class="{{ request()->is('/') ? 'active' : '' }}" href="/">
+                    <svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></svg>
+                    <span>Dashboard</span>
+                </a>
+
+                <p class="nav-label">Inventory</p>
+                <a class="{{ request()->is('item*') ? 'active' : '' }}" href="{{ route('item.index') }}">
+                    <svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16"/></svg>
+                    <span>Items</span>
+                </a>
+                <a class="{{ request()->is('category*') ? 'active' : '' }}" href="{{ route('category.index') }}">
+                    <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+                    <span>Categories</span>
+                </a>
+                <a class="{{ request()->is('group*') ? 'active' : '' }}" href="{{ route('group.index') }}">
+                    <svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M2.5 19c.5-4 3-6 5.5-6s5 2 5.5 6M14 15c3.5-.8 6.5.8 7.5 4"/></svg>
+                    <span>Groups</span>
+                </a>
+                <a class="{{ request()->is('uom*') ? 'active' : '' }}" href="{{ route('uom.index') }}">
+                    <svg viewBox="0 0 24 24"><path d="M4 19V5l16 14V5"/><path d="M8 12.5l4 3.5 4-3.5"/></svg>
+                    <span>Units of Measure</span>
+                </a>
+                <a class="{{ request()->is('godown*') ? 'active' : '' }}" href="{{ route('godown.index') }}">
+                    <svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M3 10h18M7 21v-7h10v7"/></svg>
+                    <span>Godowns</span>
+                </a>
+
+                <p class="nav-label">Transactions</p>
+                <a class="{{ request()->is('voucher*') ? 'active' : '' }}" href="{{ route('voucher.index') }}">
+                    <svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/></svg>
+                    <span>Vouchers</span>
+                </a>
+                <a class="{{ request()->is('party*') ? 'active' : '' }}" href="{{ route('partyGroup.index') }}">
+                    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c.5-5 3.5-8 7-8s6.5 3 7 8M16 5c3 0 5 2 5 5M17 13c3 0 5 2 5 5"/></svg>
+                    <span>Parties</span>
+                </a>
+            </nav>
+
+            <a class="side-user" href="{{ route('logout') }}">
+                <span class="avatar">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>
+                <span class="side-user-copy">
+                    <strong>{{ Auth::user()->name }}</strong>
+                    <small>Sign out</small>
+                </span>
+                <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M14 3h6v18h-6"/></svg>
+            </a>
+        </aside>
+        @endauth
+
+        <div class="workspace">
+            @auth
+            <header class="topbar">
+                <button class="menu-button" type="button" id="menuButton" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+                    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div class="topbar-title">
+                    <span>{{ now()->format('l, d M Y') }}</span>
                 </div>
-            </ul>
-        </nav>
-    </header>
-    {{ $slot }}
-    <footer>
-        <p>© 2025 Inventory Management</p>
-    </footer>
-    </main>
+                <div class="topbar-actions">
+                    <label class="global-search">
+                        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+                        <input type="search" id="tableSearch" placeholder="Search this page" aria-label="Search this page">
+                    </label>
+                    <span class="status-pill"><i></i> System ready</span>
+                </div>
+            </header>
+            @endauth
+
+            <main class="{{ Auth::check() ? 'main-content' : 'auth-main' }}">
+                @if (session('success'))
+                    <div class="flash-message success" role="status">
+                        <span>{{ session('success') }}</span>
+                        <button type="button" class="flash-close" aria-label="Close">&times;</button>
+                    </div>
+                @endif
+                {{ $slot }}
+            </main>
+        </div>
+    </div>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
 </body>
 </html>

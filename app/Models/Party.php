@@ -29,4 +29,8 @@ class Party extends Model
     public function partyGroup() {
         return $this->belongsTo(PartyGroup::class);
     }
+
+    public function projects() {
+        return $this->hasMany(Project::class, 'customer_id');
+    }
 }

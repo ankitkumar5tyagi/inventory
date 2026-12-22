@@ -7,12 +7,15 @@
         
         <div class="inputdiv">
             <label for="party_group_id" class="block text-sm font-medium text-gray-700">Party Group: </label>
-            <select name="party_group_id" id="party_group_id" @error('party_group_id') style="border-color: red;"@enderror>
-                <option>Select Group</option>
-                @foreach ($partyGroups as $parties)
-                    <option value="{{ $parties->id }}" {{($parties->id == $partyGroup->id)? "selected" : ""}}>{{$parties->name}}</option>
-                @endforeach
-            </select>
+            <div class="select-with-action">
+                <select name="party_group_id" id="party_group_id" @error('party_group_id') style="border-color: red;"@enderror>
+                    <option>Select Group</option>
+                    @foreach ($partyGroups as $parties)
+                        <option value="{{ $parties->id }}" {{($parties->id == $partyGroup->id)? "selected" : ""}}>{{$parties->name}}</option>
+                    @endforeach
+                </select>
+                <x-quick-add-button entity="party_group" target="party_group_id" label="Party Group" />
+            </div>
             @error('party_group_id')
                 <span class="text-red-600">{{$message}}</span>
             @enderror

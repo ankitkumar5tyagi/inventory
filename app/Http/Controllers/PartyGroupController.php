@@ -7,13 +7,45 @@ use Illuminate\Http\Request;
 
 class PartyGroupController extends Controller
 {
+    private const PARTY_TYPES = [
+        'Customer',
+        'Supplier',
+        'Job Worker',
+        'Employee',
+        'Internal Department',
+        'Other',
+    ];
+
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $partyGroups = PartyGroup::all();
-        return view('partyGroup.index', ['partyGroups'=> $partyGroups]);
+        $groupTypes = PartyGroup::query()
+            ->select('type')
+            ->selectRaw('COUNT(*) as party_groups_count')
+            ->groupBy('type')
+            ->orderBy('type')
+            ->get();
+        $selectedType = (string) $request->query('type', 'all');
+        $availableTypes = $groupTypes->map(fn ($groupType) => $groupType->type ?? 'unclassified');
+
+        if ($selectedType !== 'all' && !$availableTypes->containsStrict($selectedType)) {
+            $selectedType = 'all';
+        }
+
+        $partyGroups = PartyGroup::query()
+            ->when($selectedType !== 'all', function ($query) use ($selectedType) {
+                if ($selectedType === 'unclassified') {
+                    $query->whereNull('type');
+                } else {
+                    $query->where('type', $selectedType);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('partyGroup.index', compact('partyGroups', 'groupTypes', 'selectedType'));
     }
 
     /**
@@ -21,7 +53,7 @@ class PartyGroupController extends Controller
      */
     public function create()
     {
-        return view('partyGroup.create');
+        return view('partyGroup.create', ['partyTypes' => self::PARTY_TYPES]);
     }
 
     /**
@@ -30,9 +62,18 @@ class PartyGroupController extends Controller
     public function store(Request $request)
     {
         $fields = $request->validate([
-            'name'=>'required'
+            'name' => 'required|string|max:255',
+            'type' => ['required', 'string', \Illuminate\Validation\Rule::in(self::PARTY_TYPES)],
         ]);
-        PartyGroup::create($fields);
+        $partyGroup = PartyGroup::create($fields);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'value' => $partyGroup->id,
+                'label' => $partyGroup->name,
+            ], 201);
+        }
+
         return redirect()->route('partyGroup.index');
     }
 
@@ -41,7 +82,7 @@ class PartyGroupController extends Controller
      */
     public function show(partyGroup $partyGroup)
     {
-        $partyGroup->load('party');
+        $partyGroup->load('party.partyGroup');
         return view('partyGroup.show', compact('partyGroup'));
     }
 
@@ -50,7 +91,10 @@ class PartyGroupController extends Controller
      */
     public function edit(partyGroup $partyGroup)
     {
-        return view('partyGroup.edit', ['partyGroup'=>$partyGroup]);
+        return view('partyGroup.edit', [
+            'partyGroup' => $partyGroup,
+            'partyTypes' => self::PARTY_TYPES,
+        ]);
     }
 
     /**
@@ -59,7 +103,8 @@ class PartyGroupController extends Controller
     public function update(Request $request, partyGroup $partyGroup)
     {
         $fields = $request->validate([
-            'name'=>'required'
+            'name' => 'required|string|max:255',
+            'type' => ['required', 'string', \Illuminate\Validation\Rule::in(self::PARTY_TYPES)],
         ]);
         $partyGroup->update($fields);
         return redirect()->route('partyGroup.index');

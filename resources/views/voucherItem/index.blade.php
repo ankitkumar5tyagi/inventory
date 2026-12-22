@@ -1,39 +1,43 @@
-<x-Layout>
-    <div class=" flex-1 h-20 w-4/5 m-auto p-10">
-    <h1>Voucher Items</h1>
-    <a class="btn" href="{{ route('voucherItem.create') }}">Add VoucherItem</a>
-    <a class="btn" href="#">Download</a>
-    
-    <table>
-        <thead>
-            <tr>
-                <th>Voucher Entry</th>
-                <th>Item</th>
-                <th>Quantity</th>
-                <th>UOM</th>
-                <th>Rate</th>
-                <th>Edit</th>
-                <th>Delete</th>
-            </tr>
-        </thead>
-        <tbody>
-    @foreach ($voucherItems as $voucherItem)
-        <tr>
-            <td>{{$voucherItem->voucherEntry->voucher_no}}</td>
-            <td>{{$voucherItem->item->code. "-" .$voucherItem->item->name}}</td>
-            <td>{{$voucherItem->quantity}}</td>
-            <td>{{$voucherItem->uom}}</td>
-            <td>{{$voucherItem->rate}}</td>
-            
-            <td><a class="warningbtn" href="{{ route('voucherItem.edit', $voucherItem) }}">Edit</a></td>
-            <td><form action="{{route('voucherItem.destroy', $voucherItem)}}" method="post">
-                @csrf
-                @method('DELETE')
-            <button class="dangerbtn" type="submit">Delete</button> 
-            </form></td>
-        </tr>
-    @endforeach
-        </tbody>
-    </table>
+<x-Layout title="Voucher Items">
+    <div class="page-header">
+        <div><h1>Voucher Items</h1><p>Select a line item to view its complete details.</p></div>
+        <div class="page-header-actions">
+            <a class="btn btn-secondary" href="{{ route('voucherItems.export') }}">Download</a>
+            <a class="btn" href="{{ route('voucherItem.create') }}">Add Voucher Item</a>
+        </div>
     </div>
+
+    <section class="content-card table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Voucher No</th>
+                    <th>Item</th>
+                    <th>Quantity</th>
+                    <th>Rate</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($voucherItems as $voucherItem)
+                    <tr onclick="window.location='{{ route('voucherItem.show', $voucherItem) }}'" style="cursor: pointer;">
+                        <td>{{ $voucherItem->voucherEntry->voucher_no }}</td>
+                        <td><strong>{{ $voucherItem->item->code }} — {{ $voucherItem->item->name }}</strong></td>
+                        <td>{{ $voucherItem->quantity }} {{ $voucherItem->uom }}</td>
+                        <td>{{ $voucherItem->rate }}</td>
+                        <td class="table-actions">
+                            <a class="warningbtn" href="{{ route('voucherItem.edit', $voucherItem) }}">Edit</a>
+                            <form action="{{ route('voucherItem.destroy', $voucherItem) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <button class="dangerbtn" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5">No voucher items have been recorded yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
 </x-Layout>

@@ -43,11 +43,11 @@
                 <div><span>Categories</span><strong>{{ $counts['categories'] ?? 0 }}</strong></div>
                 <span class="metric-icon"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></span>
             </a>
-            <a class="metric-card" href="{{ route('voucher.index') }}">
+            <a class="metric-card" href="{{ route('voucherEntry.index') }}">
                 <div><span>Vouchers</span><strong>{{ $counts['vouchers'] ?? 0 }}</strong></div>
                 <span class="metric-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/></svg></span>
             </a>
-            <a class="metric-card" href="{{ route('partyGroup.index') }}">
+            <a class="metric-card" href="{{ route('party.index') }}">
                 <div><span>Parties</span><strong>{{ $counts['parties'] ?? 0 }}</strong></div>
                 <span class="metric-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c.5-5 3.5-8 7-8s6.5 3 7 8"/></svg></span>
             </a>

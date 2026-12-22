@@ -36,110 +36,330 @@ tableSearch?.addEventListener('input', (event) => {
     document.querySelectorAll('table tbody tr').forEach((row) => {
         row.style.display = !query || row.textContent.toLowerCase().includes(query) ? '' : 'none';
     });
+
+    window.updateUOM = (select) => {
+        if (!select) return;
+        const uom = select.selectedOptions[0]?.dataset.uom || '';
+        const row = select.closest('.voucherItem-row');
+        const uomInput = row
+            ? row.querySelector('.uom-input')
+            : document.getElementById('uom');
+        if (uomInput) uomInput.value = uom;
+    };
 });
 
+document.querySelectorAll('.main-content table').forEach((table) => {
+    const headers = Array.from(table.querySelectorAll('thead tr:last-child th'))
+        .map((header) => header.textContent.trim());
+    const detailRows = Array.from(table.querySelectorAll('tbody tr'));
 
+    if (!headers.length) {
+        const hasRowLabels = detailRows.some((row) => row.querySelector('th'));
+        if (!hasRowLabels) return;
 
-const inlineCreateForms = [
-    {
-        buttonId: 'addUOMButton',
-        dialogId: 'uomDialog',
-        cancelButtonId: 'cancelUOMButton',
-        formId: 'uomQuickForm',
-        selectId: 'uom_id',
-        errorId: 'uomFormError',
-        saveButtonId: 'saveUOMButton',
-        label: 'UOM',
-    },
-    {
-        buttonId: 'addGroupButton',
-        dialogId: 'groupDialog',
-        cancelButtonId: 'cancelGroupButton',
-        formId: 'groupQuickForm',
-        selectId: 'group_id',
-        errorId: 'groupFormError',
-        saveButtonId: 'saveGroupButton',
-        label: 'group',
-    },
-    {
-        buttonId: 'addCategoryButton',
-        dialogId: 'categoryDialog',
-        cancelButtonId: 'cancelCategoryButton',
-        formId: 'categoryQuickForm',
-        selectId: 'category_id',
-        errorId: 'categoryFormError',
-        saveButtonId: 'saveCategoryButton',
-        label: 'category',
-    },
-    {
-        buttonId: 'addGodownButton',
-        dialogId: 'godownDialog',
-        cancelButtonId: 'cancelGodownButton',
-        formId: 'godownQuickForm',
-        selectId: 'godown_id',
-        errorId: 'godownFormError',
-        saveButtonId: 'saveGodownButton',
-        label: 'godown',
-    },
-];
-
-inlineCreateForms.forEach((config) => {
-    const button = document.getElementById(config.buttonId);
-    if (!button) return;
-
-    const dialog = document.getElementById(config.dialogId);
-    const cancelButton = document.getElementById(config.cancelButtonId);
-    const form = document.getElementById(config.formId);
-    const select = document.getElementById(config.selectId);
-    const error = document.getElementById(config.errorId);
-    const saveButton = document.getElementById(config.saveButtonId);
-
-    if (!dialog || !cancelButton || !form || !select || !error || !saveButton) {
-        console.error(`Inline create UI for ${config.label} is incomplete.`);
+        table.parentElement?.classList.add('responsive-table-container');
+        detailRows.forEach((row) => {
+            const label = row.querySelector('th')?.textContent.trim();
+            row.querySelectorAll('td').forEach((cell) => {
+                if (label) cell.dataset.label = label;
+            });
+        });
         return;
     }
 
-    button.addEventListener('click', () => {
-        form.reset();
-        error.textContent = '';
-        error.hidden = true;
-        dialog.showModal();
+    table.parentElement?.classList.add('responsive-table-container');
+    detailRows.forEach((row) => {
+        Array.from(row.cells).forEach((cell, index) => {
+            if (!cell.hasAttribute('colspan') && headers[index]) {
+                cell.dataset.label = headers[index];
+            }
+        });
     });
+});
 
-    cancelButton.addEventListener('click', () => dialog.close());
+document.querySelectorAll('tbody tr[onclick] a, tbody tr[onclick] button').forEach((element) => {
+    element.addEventListener('click', (event) => event.stopPropagation());
+});
 
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        error.textContent = '';
-        error.hidden = true;
-        saveButton.disabled = true;
+const quickCreateDialog = document.getElementById('quickCreateDialog');
+const quickCreateForm = document.getElementById('quickCreateForm');
+const quickCreateFields = document.getElementById('quickCreateFields');
+const quickCreateTitle = document.getElementById('quickCreateTitle');
+const quickCreateHelp = document.getElementById('quickCreateHelp');
+const quickCreateError = document.getElementById('quickCreateError');
+const quickCreateSave = document.getElementById('quickCreateSave');
+const quickCreateStack = [];
+let activeQuickCreate = null;
 
-        try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                headers: { Accept: 'application/json' },
-                body: new FormData(form),
-            });
-            const data = await response.json();
+const quickCreateFieldValue = (formState, field) => (
+    formState[field.name] ?? field.default ?? field.value ?? ''
+);
 
-            if (!response.ok) {
-                const validationError = Object.values(data.errors || {}).flat()[0];
-                error.textContent = validationError || data.message || `Could not save ${config.label}. Please try again.`;
-                error.hidden = false;
-                return;
-            }
+function renderQuickCreateFields(fields, formState = {}) {
+    quickCreateFields.replaceChildren();
 
-            if (data.id == null || typeof data.name !== 'string') {
-                throw new Error(`Invalid ${config.label} response.`);
-            }
+    fields.forEach((field) => {
+        const value = quickCreateFieldValue(formState, field);
 
-            select.add(new Option(data.name, data.id, true, true));
-            dialog.close();
-        } catch {
-            error.textContent = `Could not save ${config.label}. Check your connection and try again.`;
-            error.hidden = false;
-        } finally {
-            saveButton.disabled = false;
+        if (field.type === 'hidden') {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = field.name;
+            input.value = value;
+            quickCreateFields.appendChild(input);
+            return;
         }
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'inputdiv';
+
+        if (field.type === 'static') {
+            const label = document.createElement('span');
+            label.className = 'input-label';
+            label.textContent = field.label;
+            const content = document.createElement('span');
+            content.textContent = field.value;
+            wrapper.append(label, content);
+            quickCreateFields.appendChild(wrapper);
+            return;
+        }
+
+        const label = document.createElement('label');
+        const inputId = `quick-create-${field.name.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+        label.htmlFor = inputId;
+        label.textContent = field.label;
+        wrapper.appendChild(label);
+
+        if (field.type === 'select') {
+            const selectWrap = document.createElement('div');
+            selectWrap.className = 'select-with-action';
+            const select = document.createElement('select');
+            select.id = inputId;
+            select.name = field.name;
+            select.required = Boolean(field.required);
+            select.add(new Option(`Select ${field.label}`, ''));
+            (field.options || []).forEach((optionData) => {
+                const option = new Option(optionData.label, optionData.value);
+                if (optionData.uom) option.dataset.uom = optionData.uom;
+                select.add(option);
+            });
+            select.value = String(value);
+            selectWrap.appendChild(select);
+
+            if (field.quickCreate) {
+                const addButton = document.createElement('button');
+                addButton.className = 'btn btn-secondary quick-add-button';
+                addButton.type = 'button';
+                addButton.dataset.quickCreateEntity = field.quickCreate;
+                if (field.quickCreateDefaultType) {
+                    addButton.dataset.quickCreateDefaultType = field.quickCreateDefaultType;
+                }
+                addButton.textContent = `+ Add ${field.quickCreateLabel || field.label}`;
+                selectWrap.appendChild(addButton);
+            }
+
+            select.addEventListener('change', () => {
+                if (field.syncUomTo) {
+                    const target = Array.from(quickCreateForm.elements)
+                        .find((element) => element.name === field.syncUomTo);
+                    if (target) target.value = select.selectedOptions[0]?.dataset.uom || '';
+                }
+            });
+            wrapper.appendChild(selectWrap);
+        } else if (field.type === 'textarea') {
+            const textarea = document.createElement('textarea');
+            textarea.id = inputId;
+            textarea.name = field.name;
+            textarea.required = Boolean(field.required);
+            textarea.value = value;
+            wrapper.appendChild(textarea);
+        } else if (field.type === 'checkbox') {
+            const hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = field.name;
+            hidden.value = '0';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = inputId;
+            checkbox.name = field.name;
+            checkbox.value = '1';
+            checkbox.checked = String(value) === '1' || String(value) === 'true';
+            wrapper.append(hidden, checkbox);
+        } else {
+            const input = document.createElement('input');
+            input.type = field.type || 'text';
+            input.id = inputId;
+            input.name = field.name;
+            input.required = Boolean(field.required);
+            if (field.maxLength) input.maxLength = field.maxLength;
+            if (field.min != null) input.min = field.min;
+            if (field.max != null) input.max = field.max;
+            if (field.step != null) input.step = field.step;
+            input.value = value;
+            wrapper.appendChild(input);
+        }
+
+        quickCreateFields.appendChild(wrapper);
     });
+}
+
+function quickCreateFormState() {
+    return Object.fromEntries(new FormData(quickCreateForm).entries());
+}
+
+function restoreQuickCreateFrame(frame, addedOption = null) {
+    if (addedOption) {
+        const field = frame.config.fields.find((item) => item.name === frame.childTargetName);
+        if (field) {
+            field.options = field.options || [];
+            field.options = field.options.filter((option) => String(option.value) !== String(addedOption.value));
+            field.options.push(addedOption);
+            frame.formState[frame.childTargetName] = addedOption.value;
+        }
+    }
+
+    activeQuickCreate = {
+        entity: frame.entity,
+        config: frame.config,
+        destination: frame.destination,
+    };
+    quickCreateTitle.textContent = `Add ${frame.config.title}`;
+    quickCreateHelp.textContent = 'Create this record and it will be selected in the form.';
+    quickCreateSave.disabled = false;
+    quickCreateSave.textContent = 'Save and Select';
+    quickCreateError.hidden = true;
+    renderQuickCreateFields(frame.config.fields, frame.formState);
+    quickCreateDialog.showModal();
+}
+
+async function openQuickCreate(entity, destination, defaultType = '') {
+    if (quickCreateDialog.open && activeQuickCreate) {
+        quickCreateStack.push({
+            entity: activeQuickCreate.entity,
+            config: activeQuickCreate.config,
+            destination: activeQuickCreate.destination,
+            formState: quickCreateFormState(),
+            childTargetName: destination.fieldName,
+        });
+        quickCreateDialog.close();
+    }
+
+    activeQuickCreate = null;
+    quickCreateFields.replaceChildren();
+    quickCreateError.hidden = true;
+    quickCreateTitle.textContent = `Loading ${entity}…`;
+    quickCreateHelp.textContent = '';
+    quickCreateSave.disabled = true;
+    quickCreateDialog.showModal();
+
+    const configUrl = `${quickCreateDialog.dataset.configUrl}/${encodeURIComponent(entity)}`;
+    const url = defaultType
+        ? `${configUrl}?default_type=${encodeURIComponent(defaultType)}`
+        : configUrl;
+
+    try {
+        const response = await fetch(url, { headers: { Accept: 'application/json' } });
+        const config = await response.json();
+        if (!response.ok) throw new Error(config.message || 'Could not load the add form.');
+
+        activeQuickCreate = { entity, config, destination };
+        quickCreateTitle.textContent = `Add ${config.title}`;
+        quickCreateHelp.textContent = 'Create this record and it will be selected in the form.';
+        quickCreateSave.disabled = false;
+        renderQuickCreateFields(config.fields);
+    } catch (error) {
+        quickCreateError.textContent = error.message || 'Could not load the add form. Please try again.';
+        quickCreateError.hidden = false;
+    }
+}
+
+function quickCreateSelectFor(button) {
+    const targetId = button.dataset.quickCreateTarget;
+    if (targetId) return document.getElementById(targetId);
+    return button.closest('.select-with-action')?.querySelector('select');
+}
+
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-quick-create-entity]');
+    if (!button) return;
+
+    const select = quickCreateSelectFor(button);
+    if (!select) {
+        console.error('Quick-create button has no associated dropdown.');
+        return;
+    }
+
+    const destination = quickCreateDialog.open
+        ? { type: 'modal', fieldName: select.name }
+        : { type: 'external', select };
+    openQuickCreate(
+        button.dataset.quickCreateEntity,
+        destination,
+        button.dataset.quickCreateDefaultType || '',
+    );
+});
+
+function closeQuickCreate() {
+    quickCreateDialog.close();
+    activeQuickCreate = null;
+    const parent = quickCreateStack.pop();
+    if (parent) restoreQuickCreateFrame(parent);
+}
+
+document.getElementById('quickCreateCancel')?.addEventListener('click', closeQuickCreate);
+document.getElementById('quickCreateClose')?.addEventListener('click', closeQuickCreate);
+quickCreateDialog?.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeQuickCreate();
+});
+
+quickCreateForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!activeQuickCreate) return;
+
+    quickCreateError.hidden = true;
+    quickCreateSave.disabled = true;
+    quickCreateSave.textContent = 'Saving…';
+
+    try {
+        const response = await fetch(activeQuickCreate.config.storeUrl, {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+            body: new FormData(quickCreateForm),
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            const messages = Object.values(data.errors || {}).flat();
+            throw new Error(messages.join(' ') || data.message || 'Could not save this record.');
+        }
+
+        const value = data.value ?? data.id ?? data.bom_number;
+        const label = data.label ?? data.name ?? data.fg_name;
+        if (value == null || typeof label !== 'string') {
+            throw new Error('The saved record response was incomplete.');
+        }
+
+        const completed = activeQuickCreate;
+        quickCreateDialog.close();
+        activeQuickCreate = null;
+
+        if (quickCreateStack.length) {
+            restoreQuickCreateFrame(quickCreateStack.pop(), { value, label, uom: data.uom });
+        } else if (completed.destination.type === 'external') {
+            const select = completed.destination.select;
+            const option = new Option(label, value, true, true);
+            if (data.uom) option.dataset.uom = data.uom;
+            select.add(option);
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    } catch (error) {
+        quickCreateError.textContent = error.message || 'Could not save this record. Please try again.';
+        quickCreateError.hidden = false;
+    } finally {
+        if (quickCreateDialog.open) {
+            quickCreateSave.disabled = false;
+            quickCreateSave.textContent = 'Save and Select';
+        }
+    }
 });

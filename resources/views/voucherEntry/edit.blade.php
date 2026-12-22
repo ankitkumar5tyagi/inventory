@@ -22,14 +22,17 @@
 
             <div class="inputdiv">
                 <label>Party:</label>
-                <select name="party_id">
-                    <option value="">Select Party</option>
-                    @foreach ($parties as $party)
-                        <option value="{{ $party->id }}" {{ $voucherEntry->party_id == $party->id ? 'selected' : '' }}>
-                            {{ $party->name }}
-                        </option>
-                    @endforeach
-                </select>
+                <div class="select-with-action">
+                    <select name="party_id">
+                        <option value="">Select Party</option>
+                        @foreach ($parties as $party)
+                            <option value="{{ $party->id }}" {{ $voucherEntry->party_id == $party->id ? 'selected' : '' }}>
+                                {{ $party->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <x-quick-add-button entity="party" label="Party" />
+                </div>
                 @error('party_id') <span class="text-red-600">{{ $message }}</span> @enderror
             </div>
 
@@ -46,15 +49,18 @@
                     <div class="voucherItem-row flex items-end-safe">
                         <div class="inputdiv">
                             <label>Item:</label>
-                            <select name="voucherItems[{{ $index }}][item_id]" onchange="updateUOM(this)">
-                                <option value="">Select</option>
-                                @foreach ($items as $i)
-                                    <option value="{{ $i->id }}" data-uom="{{ $i->uom->name }}"
-                                        {{ $item->item_id == $i->id ? 'selected' : '' }}>
-                                        {{ $i->code }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            <div class="select-with-action">
+                                <select name="voucherItems[{{ $index }}][item_id]" onchange="updateUOM(this)">
+                                    <option value="">Select</option>
+                                    @foreach ($items as $i)
+                                        <option value="{{ $i->id }}" data-uom="{{ $i->uom->name }}"
+                                            {{ $item->item_id == $i->id ? 'selected' : '' }}>
+                                            {{ $i->code }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <x-quick-add-button entity="item" label="Item" />
+                            </div>
                         </div>
 
                         <div class="inputdiv">
@@ -98,12 +104,15 @@
             row.innerHTML = `
                 <div class="inputdiv">
                     <label>Item:</label>
-                    <select name="voucherItems[${transactionIndex}][item_id]" onchange="updateUOM(this)">
-                        <option value="">Select</option>
-                        @foreach ($items as $item)
-                            <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }}</option>
-                        @endforeach
-                    </select>
+                    <div class="select-with-action">
+                        <select name="voucherItems[${transactionIndex}][item_id]" onchange="updateUOM(this)">
+                            <option value="">Select</option>
+                            @foreach ($items as $item)
+                                <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }}</option>
+                            @endforeach
+                        </select>
+                        <button class="btn btn-secondary quick-add-button" type="button" data-quick-create-entity="item">+ Add Item</button>
+                    </div>
                 </div>
 
                 <div class="inputdiv">

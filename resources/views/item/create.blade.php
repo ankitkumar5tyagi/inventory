@@ -28,7 +28,7 @@
                     <option value="{{ $uom->id }}" {{ old('uom_id') == $uom->id ? 'selected' : '' }}>{{$uom->name}}</option>
                 @endforeach
                 </select>
-                <button class="btn" type="button" id="addUOMButton">+ Add UOM</button>
+                <x-quick-add-button entity="uom" target="uom_id" label="UOM" />
             </div>
             @error('uom_id')
                 <span class="text-red-600">{{$message}}</span>
@@ -51,7 +51,7 @@
                         <option value="{{ $group->id }}" {{ old('group_id') == $group->id ? 'selected' : '' }}>{{$group->name}}</option>
                     @endforeach
                 </select>
-                <button class="btn" type="button" id="addGroupButton">+ Add Group</button>
+                <x-quick-add-button entity="group" target="group_id" label="Group" />
             </div>
             @error('group_id')
                 <span class="text-red-600">{{$message}}</span>
@@ -66,7 +66,7 @@
                         <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>{{$category->name}}</option>
                     @endforeach
                 </select>
-                <button class="btn" type="button" id="addCategoryButton">+ Add Category</button>
+                <x-quick-add-button entity="category" target="category_id" label="Category" />
             </div>
             @error('category_id')
                 <span class="text-red-600">{{$message}}</span>
@@ -82,21 +82,62 @@
         </div>
         
         <div class="inputdiv">
-            <label for="opening_price" class="block text-sm font-medium text-gray-700">Opening Price: </label>
-            <input type="text" name="opening_price" value="{{ old('price') }}" id="price" @error('opening_price') style="border-color: red;"@enderror>
-            @error('opening_price')
+            <label for="purchase_price" class="block text-sm font-medium text-gray-700">Purchase Price: </label>
+            <input type="text" name="purchase_price" value="{{ old('purchase_price') }}" id="purchase_price" @error('purchase_price') style="border-color: red;"@enderror>
+            @error('purchase_price')
                 <span class="text-red-600">{{$message}}</span>
             @enderror
         </div>
 
         <div class="inputdiv">
-            <label for="reorder_level" class="block text-sm font-medium text-gray-700">Reorder Level: </label>
-            <input type="text" name="reorder_level" value="{{ old('reorder_level') }}" id="reorder_level" @error('category_id') style="border-color: red;"@enderror>
-            @error('reorder_level')
+            <label for="minimum_level" class="block text-sm font-medium text-gray-700">Minimum Stock Level: </label>
+            <input type="text" name="minimum_level" value="{{ old('minimum_level') }}" id="minimum_level" @error('minimum_level') style="border-color: red;"@enderror>
+            @error('minimum_level')
                 <span class="text-red-600">{{$message}}</span>
             @enderror
         </div>
         
+        <div class="inputdiv">
+            <label for="sales_price">Sales Price:</label>
+            <input type="number" step="0.01" min="0" name="sales_price" value="{{ old('sales_price') }}" id="sales_price" @error('sales_price') style="border-color: red;"@enderror>
+            @error('sales_price') <span class="text-red-600">{{ $message }}</span> @enderror
+        </div>
+
+        <div class="inputdiv">
+            <label for="physical_stock_verified_on">Physical Stock Verified On:</label>
+            <input type="date" name="physical_stock_verified_on" value="{{ old('physical_stock_verified_on') }}" id="physical_stock_verified_on" @error('physical_stock_verified_on') style="border-color: red;"@enderror>
+            @error('physical_stock_verified_on') <span class="text-red-600">{{ $message }}</span> @enderror
+        </div>
+
+        <div class="inputdiv">
+            <label for="gst_rate">GST Rate (%):</label>
+            <input type="number" step="0.01" min="0" max="100" name="gst_rate" value="{{ old('gst_rate') }}" id="gst_rate" @error('gst_rate') style="border-color: red;"@enderror>
+            @error('gst_rate') <span class="text-red-600">{{ $message }}</span> @enderror
+        </div>
+
+        <div class="inputdiv">
+            <label for="hsn_number">HSN Number:</label>
+            <input type="text" maxlength="20" name="hsn_number" value="{{ old('hsn_number') }}" id="hsn_number" @error('hsn_number') style="border-color: red;"@enderror>
+            @error('hsn_number') <span class="text-red-600">{{ $message }}</span> @enderror
+        </div>
+
+        <div class="inputdiv">
+            <label for="main_supplier_id">Main Supplier:</label>
+            <div class="select-with-action">
+                <select name="main_supplier_id" id="main_supplier_id" @error('main_supplier_id') style="border-color: red;"@enderror>
+                    <option value="">Select a supplier (optional)</option>
+                    @foreach ($mainSuppliers as $supplier)
+                        <option value="{{ $supplier->id }}" {{ old('main_supplier_id') == $supplier->id ? 'selected' : '' }}>{{ $supplier->name }}</option>
+                    @endforeach
+                </select>
+                <x-quick-add-button entity="supplier" target="main_supplier_id" label="Supplier" />
+            </div>
+            @error('main_supplier_id') <span class="text-red-600">{{ $message }}</span> @enderror
+            @if ($mainSuppliers->isEmpty())
+                <span class="text-sm">Create a Party Group with type Supplier to add a supplier here.</span>
+            @endif
+        </div>
+
         <div class="inputdiv">
             <label for="godown_id" class="block text-sm font-medium text-gray-700">Godown: </label>
             <div class="select-with-action">
@@ -105,7 +146,7 @@
                         <option value="{{ $godown->id }}" {{ old('godown_id') == $godown->id ? 'selected' : '' }}>{{$godown->name}}</option>
                     @endforeach
                 </select>
-                <button class="btn" type="button" id="addGodownButton">+ Add Godown</button>
+                <x-quick-add-button entity="godown" target="godown_id" label="Godown" />
             </div>
             @error('godown_id')
                 <span class="text-red-600">{{$message}}</span>
@@ -132,93 +173,5 @@
         <input class="btn float-left" type="submit" value="Submit">
         </div>
     </form>
-    <dialog id="uomDialog" class="modal" aria-labelledby="uomDialogTitle">
-        <h2 id="uomDialogTitle">Add unit of measure</h2>
-        <p class="modal-help">Enter the new UOM details.</p>
-
-        <form id="uomQuickForm" action="{{ route('uom.store') }}" method="POST">
-            @csrf
-            <div class="inputdiv">
-                <label for="uomName">Name</label>
-                <input id="uomName" name="name" type="text" required>
-            </div>
-
-            <div class="inputdiv">
-                <label for="uomDescription">Description</label>
-                <input id="uomDescription" name="description" type="text" required>
-            </div>
-
-            <p class="modal-error" id="uomFormError" role="alert" hidden></p>
-
-            <div class="modal-actions">
-                <button class="btn btn-secondary" type="button" id="cancelUOMButton">Cancel</button>
-                <button class="btn" type="submit" id="saveUOMButton">Save UOM</button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog id="groupDialog" class="modal" aria-labelledby="groupDialogTitle">
-        <h2 id="groupDialogTitle">Add group</h2>
-        <p class="modal-help">Enter the new group details.</p>
-        <form id="groupQuickForm" action="{{ route('group.store') }}" method="POST">
-            @csrf
-            <div class="inputdiv">
-                <label for="groupName">Name</label>
-                <input id="groupName" name="name" type="text" required>
-            </div>
-            <div class="inputdiv">
-                <label for="groupDescription">Description</label>
-                <input id="groupDescription" name="description" type="text" required>
-            </div>
-            <p class="modal-error" id="groupFormError" role="alert" hidden></p>
-            <div class="modal-actions">
-                <button class="btn btn-secondary" type="button" id="cancelGroupButton">Cancel</button>
-                <button class="btn" type="submit" id="saveGroupButton">Save Group</button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog id="categoryDialog" class="modal" aria-labelledby="categoryDialogTitle">
-        <h2 id="categoryDialogTitle">Add category</h2>
-        <p class="modal-help">Enter the new category details.</p>
-        <form id="categoryQuickForm" action="{{ route('category.store') }}" method="POST">
-            @csrf
-            <div class="inputdiv">
-                <label for="categoryName">Name</label>
-                <input id="categoryName" name="name" type="text" required>
-            </div>
-            <div class="inputdiv">
-                <label for="categoryDescription">Description</label>
-                <input id="categoryDescription" name="description" type="text">
-            </div>
-            <p class="modal-error" id="categoryFormError" role="alert" hidden></p>
-            <div class="modal-actions">
-                <button class="btn btn-secondary" type="button" id="cancelCategoryButton">Cancel</button>
-                <button class="btn" type="submit" id="saveCategoryButton">Save Category</button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog id="godownDialog" class="modal" aria-labelledby="godownDialogTitle">
-        <h2 id="godownDialogTitle">Add godown</h2>
-        <p class="modal-help">Enter the new godown details.</p>
-        <form id="godownQuickForm" action="{{ route('godown.store') }}" method="POST">
-            @csrf
-            <div class="inputdiv">
-                <label for="godownName">Name</label>
-                <input id="godownName" name="name" type="text" required>
-            </div>
-            <div class="inputdiv">
-                <label for="godownDescription">Description</label>
-                <input id="godownDescription" name="description" type="text" required>
-            </div>
-            <p class="modal-error" id="godownFormError" role="alert" hidden></p>
-            <div class="modal-actions">
-                <button class="btn btn-secondary" type="button" id="cancelGodownButton">Cancel</button>
-                <button class="btn" type="submit" id="saveGodownButton">Save Godown</button>
-            </div>
-        </form>
-    </dialog>
-
     </div>
 </x-Layout>

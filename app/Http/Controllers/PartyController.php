@@ -15,7 +15,7 @@ class PartyController extends Controller
      */
     public function index()
     {
-        $parties = Party::all();
+        $parties = Party::with('partyGroup')->get();
         return view('party.index' , ['parties' => $parties]);
     }
 
@@ -65,6 +65,14 @@ class PartyController extends Controller
         $party->gst = $request->gst;
         $party->status = $request->status;
         $party->save();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'value' => $party->id,
+                'label' => $party->name,
+            ], 201);
+        }
+
         return redirect()->route('partyGroup.show', $request->party_group_id);
     }
 
@@ -73,7 +81,9 @@ class PartyController extends Controller
      */
     public function show(Party $party)
     {
-        //
+        $party->load(['partyGroup', 'voucherEntry.voucher', 'projects.bom', 'projects.projectGroup']);
+
+        return view('party.show', compact('party'));
     }
 
     /**

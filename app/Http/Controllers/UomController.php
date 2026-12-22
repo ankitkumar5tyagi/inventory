@@ -51,7 +51,9 @@ class UomController extends Controller
      */
     public function show(Uom $uom)
     {
-        //
+        $uom->load('item.category', 'item.group');
+
+        return view('uom.show', compact('uom'));
     }
 
     /**

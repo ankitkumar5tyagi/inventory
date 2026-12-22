@@ -17,7 +17,7 @@ class VoucherEntryController extends Controller
      */
     public function index()
     {
-        $voucherEntries = VoucherEntry::with('Party');
+        $voucherEntries = VoucherEntry::with(['voucher', 'party'])->get();
         return view('voucherEntry.index', ['voucherEntries' => $voucherEntries]);
     }
 
@@ -90,6 +90,13 @@ class VoucherEntryController extends Controller
         ]);
     }
 
+    if ($request->expectsJson()) {
+        return response()->json([
+            'value' => $voucherEntry->id,
+            'label' => "{$voucherEntry->voucher_no} — {$voucherEntry->voucher->name}",
+        ], 201);
+    }
+
     return redirect()->route('voucher.show', $voucherEntry->voucher_id);
 }
 
@@ -99,7 +106,7 @@ class VoucherEntryController extends Controller
      */
     public function show(VoucherEntry $voucherEntry)
     {
-        $voucherEntry->load('voucherItem.item');
+        $voucherEntry->load(['voucher', 'party', 'voucherItem.item']);
         return view('voucherEntry.show', compact('voucherEntry'));
     }
 

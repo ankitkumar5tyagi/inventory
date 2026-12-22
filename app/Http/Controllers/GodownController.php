@@ -50,7 +50,9 @@ class GodownController extends Controller
      */
     public function show(Godown $godown)
     {
-        //
+        $godown->load('item.category', 'item.uom');
+
+        return view('godown.show', compact('godown'));
     }
 
     /**

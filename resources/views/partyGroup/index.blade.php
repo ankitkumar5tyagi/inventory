@@ -1,31 +1,58 @@
 <x-Layout>
-    <div class=" flex-1 h-20 w-4/5 m-auto p-10">
-    <h1>Parties</h1>
-    <a class="btn" href="{{ route('partyGroup.create') }}">Add New Party Group</a>
-    
-    <table>
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Edit</th>
-                <th>Delete</th>
-            </tr>
-        </thead>
-        <tbody>
-    @foreach ($partyGroups as $partyGroup)
-        <tr onclick="window.location='{{ route('partyGroup.show', $partyGroup) }}'" style="cursor: pointer;">
-            <td>{{ $partyGroup->name }}</td>
-            <td><a class="warningbtn" href="{{ route('partyGroup.edit', $partyGroup) }}" onclick="event.stopPropagation();">Edit</a></td>
-            <td>
-                <form action="{{ route('partyGroup.destroy', $partyGroup) }}" method="POST" onclick="event.stopPropagation();">
-                    @csrf
-                    @method('DELETE')
-                    <button class="dangerbtn" type="submit">Delete</button>
-                </form>
-            </td>
-        </tr>
-    @endforeach
-        </tbody>
-    </table>
+    <div class="page-header">
+        <div>
+            <h1>Parties</h1>
+            <p>Browse customers, suppliers, and other party groups</p>
+        </div>
+        <a class="btn" href="{{ route('partyGroup.create') }}">Add New Party Group</a>
     </div>
+
+    @if ($partyGroups->isEmpty())
+        <section class="content-card empty-state">
+            @if ($selectedType === 'all')
+                <strong>No party groups found</strong>
+                <p>Create a party group to start organizing your business contacts.</p>
+            @else
+                <strong>No groups in this type</strong>
+                <p>Select another type or show all groups.</p>
+            @endif
+        </section>
+    @else
+        <nav class="party-group-type-filter" aria-label="Filter party groups by type">
+            <a class="{{ $selectedType === 'all' ? 'active' : '' }}" href="{{ route('partyGroup.index') }}">
+                All Groups <span>{{ $groupTypes->sum('party_groups_count') }}</span>
+            </a>
+            @foreach ($groupTypes as $groupType)
+                @php($filterType = $groupType->type ?? 'unclassified')
+                <a class="{{ $selectedType === $filterType ? 'active' : '' }}" href="{{ route('partyGroup.index', ['type' => $filterType]) }}">
+                    {{ $groupType->type ?? 'Unclassified' }} <span>{{ $groupType->party_groups_count }}</span>
+                </a>
+            @endforeach
+        </nav>
+
+        <section class="directory-card-grid" aria-label="Party groups">
+            @foreach ($partyGroups as $partyGroup)
+                <article class="directory-card">
+                    <a class="directory-card-main" href="{{ route('partyGroup.show', $partyGroup) }}">
+                        <span class="directory-card-icon party-group-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c.5-5 3.5-8 7-8s6.5 3 7 8M16 5c3 0 5 2 5 5M17 13c3 0 5 2 5 5"/></svg>
+                        </span>
+                        <span class="directory-card-copy">
+                            <strong>{{ $partyGroup->name }}</strong>
+                            <small>{{ $partyGroup->type ?? 'Unclassified' }}</small>
+                        </span>
+                        <svg class="directory-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                    <div class="directory-card-actions">
+                        <a class="warningbtn" href="{{ route('partyGroup.edit', $partyGroup) }}">Edit</a>
+                        <form action="{{ route('partyGroup.destroy', $partyGroup) }}" method="POST">
+                            @csrf
+                            @method('DELETE')
+                            <button class="dangerbtn" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            @endforeach
+        </section>
+    @endif
 </x-Layout>

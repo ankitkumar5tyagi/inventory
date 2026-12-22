@@ -7,10 +7,21 @@
         @method('PUT')
         <div class="inputdiv">
             <label for="name" class="block text-sm font-medium text-gray-700">Name: </label>
-            <input type="name" value="{{ $partyGroup->name }}" name="name" id="name" @error('name') style="border-color: red;"@enderror>
+            <input type="text" value="{{ old('name', $partyGroup->name) }}" name="name" id="name" required @error('name') style="border-color: red;"@enderror>
             @error('name')
                 <span class="text-red-600">{{$message}}</span>
             @enderror
+        </div>
+
+        <div class="inputdiv">
+            <label for="type">Party Type:</label>
+            <select name="type" id="type" required @error('type') style="border-color: red;"@enderror>
+                <option value="">Select a party type</option>
+                @foreach ($partyTypes as $type)
+                    <option value="{{ $type }}" {{ old('type', $partyGroup->type) === $type ? 'selected' : '' }}>{{ $type }}</option>
+                @endforeach
+            </select>
+            @error('type') <span class="text-red-600">{{ $message }}</span> @enderror
         </div>
 
         <input class="btn" type="submit" value="Submit">

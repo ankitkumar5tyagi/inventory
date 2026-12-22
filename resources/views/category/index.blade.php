@@ -1,32 +1,42 @@
 <x-Layout>
-    <div class=" flex-1 h-20 w-4/5 m-auto p-10">
-    <h1>Categories</h1>
-    <a class="btn" href="{{ route('category.create') }}">Add Category</a>
-    
-    <table>
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Description</th>
-                <th>Edit</th>
-                <th>Delete</th>
-            </tr>
-        </thead>
-        <tbody>
-    @foreach ($categories as $category)
-        <tr>
-            <td><a href="{{ route('category.show', $category) }}">{{$category->name}}</a></td>
-            <td>{{$category->description}}</td>
-            <td><a class="warningbtn" href="{{ route('category.edit', $category) }}">Edit</a></td>
-            <td><form action="{{route('category.destroy', $category)}}" method="post">
-                @csrf
-                @method('DELETE')
-            <button class="dangerbtn" type="submit">Delete</button>  
-            </form></td>
-            
-        </tr>
-    @endforeach
-        </tbody>
-    </table>
+    <div class="page-header">
+        <div>
+            <h1>Categories</h1>
+            <p>Browse and manage item categories</p>
+        </div>
+        <a class="btn" href="{{ route('category.create') }}">Add Category</a>
     </div>
+
+    @if ($categories->isEmpty())
+        <section class="content-card empty-state">
+            <strong>No categories found</strong>
+            <p>Create a category to organize your items.</p>
+        </section>
+    @else
+        <section class="directory-card-grid" aria-label="Categories">
+            @foreach ($categories as $category)
+                <article class="directory-card">
+                    <a class="directory-card-main" href="{{ route('category.show', $category) }}">
+                        <span class="directory-card-icon category-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 5h10l6 7-8 8-8-8V5Z"/><circle cx="9" cy="10" r="1.5"/></svg>
+                        </span>
+                        <span class="directory-card-copy">
+                            <strong>{{ $category->name }}</strong>
+                            <small>Item category</small>
+                        </span>
+                        <svg class="directory-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                    <p class="directory-card-description">{{ $category->description ?: 'No description provided.' }}</p>
+                    <div class="directory-card-actions">
+                        <a class="warningbtn" href="{{ route('category.edit', $category) }}">Edit</a>
+                        <form action="{{ route('category.destroy', $category) }}" method="POST">
+                            @csrf
+                            @method('DELETE')
+                            <button class="dangerbtn" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            @endforeach
+        </section>
+    @endif
 </x-Layout>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Voucher;
+use App\Models\VoucherEntry;
 use Illuminate\Http\Request;
 
 class VoucherController extends Controller
@@ -12,8 +13,23 @@ class VoucherController extends Controller
      */
     public function index()
     {
-        $vouchers = Voucher::all();
-        return view('voucher.index', compact('vouchers'));
+        $voucherGroups = Voucher::query()
+            ->select('type')
+            ->selectRaw('COUNT(*) as vouchers_count')
+            ->groupBy('type')
+            ->orderBy('type')
+            ->get();
+
+        $vouchers = Voucher::query()
+            ->withCount('voucherEntry')
+            ->orderBy('name')
+            ->get();
+        $voucherEntries = VoucherEntry::with(['voucher', 'party'])
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('voucher.index', compact('vouchers', 'voucherEntries'));
     }
 
     /**
@@ -33,7 +49,15 @@ class VoucherController extends Controller
             'name' => 'required',
             'type' => 'required'
         ]);
-        Voucher::create($fields);
+        $voucher = Voucher::create($fields);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'value' => $voucher->id,
+                'label' => $voucher->name,
+            ], 201);
+        }
+
         return redirect()->route('voucher.index');
     }
 
@@ -42,7 +66,8 @@ class VoucherController extends Controller
      */
     public function show(Voucher $voucher)
     {
-        $voucher->load('voucherEntry');
+        $voucher->load('voucherEntry.party');
+        $voucher->loadCount('voucherEntry');
         return view('voucher.show', compact('voucher'));
     }
 

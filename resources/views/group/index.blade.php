@@ -1,31 +1,42 @@
 <x-Layout>
-    <div class=" flex-1 h-20 w-4/5 m-auto p-10">
-    <h1>Groups</h1>
-    <a class="btn" href="{{ route('group.create') }}">Add Group</a>
-    
-    <table>
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Description</th>
-                <th>Edit</th>
-                <th>Delete</th>
-            </tr>
-        </thead>
-        <tbody>
-    @foreach ($groups as $group)
-        <tr>
-            <td>{{$group->name}}</td>
-            <td>{{$group->description}}</td>
-            <td><a class="warningbtn" href="{{ route('group.edit', $group) }}">Edit</a></td>
-            <td><form action="{{route('group.destroy', $group)}}" method="post">
-                @csrf
-                @method('DELETE')
-            <button class="dangerbtn" type="submit">Delete</button>  
-            </form></td>
-        </tr>
-    @endforeach
-        </tbody>
-    </table>
+    <div class="page-header">
+        <div>
+            <h1>Groups</h1>
+            <p>Browse and manage item groups</p>
+        </div>
+        <a class="btn" href="{{ route('group.create') }}">Add Group</a>
     </div>
+
+    @if ($groups->isEmpty())
+        <section class="content-card empty-state">
+            <strong>No groups found</strong>
+            <p>Create a group to organize your items.</p>
+        </section>
+    @else
+        <section class="directory-card-grid" aria-label="Groups">
+            @foreach ($groups as $group)
+                <article class="directory-card">
+                    <a class="directory-card-main" href="{{ route('group.show', $group) }}">
+                        <span class="directory-card-icon group-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M2.5 19c.5-4 3-6 5.5-6s5 2 5.5 6M14 15c3.5-.8 6.5.8 7.5 4"/></svg>
+                        </span>
+                        <span class="directory-card-copy">
+                            <strong>{{ $group->name }}</strong>
+                            <small>Item group</small>
+                        </span>
+                        <svg class="directory-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                    <p class="directory-card-description">{{ $group->description ?: 'No description provided.' }}</p>
+                    <div class="directory-card-actions">
+                        <a class="warningbtn" href="{{ route('group.edit', $group) }}">Edit</a>
+                        <form action="{{ route('group.destroy', $group) }}" method="POST">
+                            @csrf
+                            @method('DELETE')
+                            <button class="dangerbtn" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            @endforeach
+        </section>
+    @endif
 </x-Layout>

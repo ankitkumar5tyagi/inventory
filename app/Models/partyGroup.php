@@ -11,7 +11,8 @@ class partyGroup extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name'
+        'name',
+        'type',
     ];
     
     public function party(){

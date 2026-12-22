@@ -19,11 +19,14 @@
 
             <div class="inputdiv">
                 <label>Party:</label>
-                <select name="party_id">
-                    @foreach ($parties as $party)
-                        <option value="{{ $party->id }}">{{ $party->name }}</option>
-                    @endforeach
-                </select>
+                <div class="select-with-action">
+                    <select name="party_id">
+                        @foreach ($parties as $party)
+                            <option value="{{ $party->id }}">{{ $party->name }}</option>
+                        @endforeach
+                    </select>
+                    <x-quick-add-button entity="party" label="Party" />
+                </div>
             </div>
 
             <div class="inputdiv">
@@ -37,12 +40,15 @@
                 <div class="voucherItem-row flex items-end-safe " >
                     <div class="inputdiv">
                         <label>Item:</label>
-                        <select name="voucherItems[0][item_id]" onchange="updateUOM(this)">
-                            <option value="">Select</option>
-                            @foreach ($items as $item)
-                                <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }}</option>
-                            @endforeach
-                        </select>
+                        <div class="select-with-action">
+                            <select name="voucherItems[0][item_id]" onchange="updateUOM(this)">
+                                <option value="">Select</option>
+                                @foreach ($items as $item)
+                                    <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }}</option>
+                                @endforeach
+                            </select>
+                            <x-quick-add-button entity="item" label="Item" />
+                        </div>
                     </div>
 
                     <div class="inputdiv">
@@ -83,12 +89,15 @@
             row.innerHTML = `
                 <div class="inputdiv">
                     <label>Item:</label>
-                    <select name="voucherItems[${transactionIndex}][item_id]" onchange="updateUOM(this)">
-                        <option value="">Select</option>
-                        @foreach ($items as $item)
-                            <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }}</option>
-                        @endforeach
-                    </select>
+                    <div class="select-with-action">
+                        <select name="voucherItems[${transactionIndex}][item_id]" onchange="updateUOM(this)">
+                            <option value="">Select</option>
+                            @foreach ($items as $item)
+                                <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }}</option>
+                            @endforeach
+                        </select>
+                        <button class="btn btn-secondary quick-add-button" type="button" data-quick-create-entity="item">+ Add Item</button>
+                    </div>
                 </div>
 
                 <div class="inputdiv">

@@ -1,31 +1,29 @@
-<x-Layout>
-    <div class=" flex-1 h-20 w-4/5 m-auto p-10">
-    <h1>UOM</h1>
-    <a class="btn" href="{{ route('uom.create') }}">Add UOM</a>
-    
-    <table>
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Description</th>
-                <th>Edit</th>
-                <th>Delete</th>
-            </tr>
-        </thead>
-        <tbody>
-    @foreach ($uoms as $uom)
-        <tr>
-            <td>{{$uom->name}}</td>
-            <td>{{$uom->description}}</td>
-            <td><a class="warningbtn" href="{{ route('uom.edit', $uom) }}">Edit</a></td>
-            <td><form action="{{route('uom.destroy', $uom)}}" method="post">
-                @csrf
-                @method('DELETE')
-            <button class="dangerbtn" type="submit">Delete</button>  
-            </form></td>
-        </tr>
-    @endforeach
-        </tbody>
-    </table>
+<x-Layout title="Units of Measure">
+    <div class="page-header">
+        <div><h1>Units of Measure</h1><p>Select a unit to view its details and related items.</p></div>
+        <a class="btn" href="{{ route('uom.create') }}">Add UOM</a>
     </div>
+    <section class="content-card table-wrap">
+        <table>
+            <thead><tr><th>Name</th><th>Description</th><th>Actions</th></tr></thead>
+            <tbody>
+                @forelse ($uoms as $uom)
+                    <tr onclick="window.location='{{ route('uom.show', $uom) }}'" style="cursor: pointer;">
+                        <td><strong>{{ $uom->name }}</strong></td>
+                        <td>{{ $uom->description }}</td>
+                        <td class="table-actions">
+                            <a class="warningbtn" href="{{ route('uom.edit', $uom) }}">Edit</a>
+                            <form action="{{ route('uom.destroy', $uom) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <button class="dangerbtn" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="3">No units of measure have been created yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
 </x-Layout>

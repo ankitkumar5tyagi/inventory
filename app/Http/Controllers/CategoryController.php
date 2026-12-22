@@ -40,7 +40,7 @@ class CategoryController extends Controller
     
     public function show(Category $category)
     {
-        $items = $category->item()->get();
+        $items = $category->item()->with(['uom', 'group'])->get();
         return view('category.show', compact('category','items'));
     }
 

@@ -10,6 +10,7 @@ use App\Models\Voucher;
 use App\Models\VoucherEntry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VoucherItemController extends Controller
 {
@@ -18,7 +19,7 @@ class VoucherItemController extends Controller
      */
     public function index()
     {
-        $voucherItems = VoucherItem::with(['item','voucherEntry'])->get();
+        $voucherItems = VoucherItem::with(['item', 'voucherEntry.voucher'])->get();
         return view('voucherItem.index', compact('voucherItems'));
     }
 
@@ -54,7 +55,9 @@ class VoucherItemController extends Controller
      */
     public function show(VoucherItem $voucherItem)
     {
-        //
+        $voucherItem->load(['item', 'voucherEntry.voucher', 'voucherEntry.party']);
+
+        return view('voucherItem.show', compact('voucherItem'));
     }
 
     /**
@@ -88,6 +91,36 @@ class VoucherItemController extends Controller
      */
     public function destroy(VoucherItem $voucherItem)
     {
-        //
+        $voucherEntryId = $voucherItem->voucher_entry_id;
+        $voucherItem->delete();
+
+        return redirect()->route('voucherEntry.show', $voucherEntryId)
+            ->with('success', 'Voucher item deleted successfully.');
+    }
+
+    public function export(): StreamedResponse
+    {
+        $voucherItems = VoucherItem::with(['item', 'voucherEntry'])->get();
+
+        return response()->stream(function () use ($voucherItems) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['Voucher No', 'Item Code', 'Item Name', 'Quantity', 'UOM', 'Rate']);
+
+            foreach ($voucherItems as $voucherItem) {
+                fputcsv($file, [
+                    $voucherItem->voucherEntry?->voucher_no,
+                    $voucherItem->item?->code,
+                    $voucherItem->item?->name,
+                    $voucherItem->quantity,
+                    $voucherItem->uom,
+                    $voucherItem->rate,
+                ]);
+            }
+
+            fclose($file);
+        }, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="voucher-items.csv"',
+        ]);
     }
 }

@@ -7,12 +7,14 @@ use App\Models\Godown;
 use App\Models\Group;
 use App\Models\Item;
 use App\Models\Party;
+use App\Models\PartyGroup;
 use App\Models\Uom;
 use GMP;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ItemController extends Controller
 {
@@ -32,7 +34,7 @@ class ItemController extends Controller
      */
     public function index()
     {
-        $items = Item::with(['category','uom','group','godown'])->get();
+        $items = Item::with(['category', 'uom', 'group', 'godown', 'mainSupplier'])->get();
         return view('item.index', compact('items'));
     }
 
@@ -46,7 +48,10 @@ class ItemController extends Controller
         $godowns = Godown::all();
         $groups = Group::all();
         $uoms = Uom::all();
-        return view('item.create', ['godowns' => $godowns, 'groups'=>$groups, 'categories'=> $categories, 'uoms'=>$uoms, 'code'=>$generatedCode]);
+        $mainSuppliers = Party::whereHas('partyGroup', fn ($query) => $query->where('type', 'Supplier'))
+            ->orderBy('name')
+            ->get();
+        return view('item.create', compact('godowns', 'groups', 'categories', 'uoms', 'mainSuppliers') + ['code' => $generatedCode]);
     }
 
     /**
@@ -62,14 +67,35 @@ class ItemController extends Controller
             'group_id' => 'required|integer|exists:groups,id',
             'category_id' => 'required|integer|exists:categories,id',
             'opening' => 'nullable|numeric',
-            'opening_price' => 'nullable|numeric',
-            'reorder_level' => 'nullable|numeric',
+            'purchase_price' => 'nullable|numeric',
+            'minimum_level' => 'nullable|numeric',
+            'sales_price' => 'nullable|numeric',
+            'physical_stock_verified_on' => 'nullable|date',
+            'gst_rate' => 'nullable|numeric|min:0|max:100',
+            'hsn_number' => 'nullable|string|max:20',
+            'main_supplier_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('parties', 'id')->where(fn ($query) => $query->whereIn(
+                    'party_group_id',
+                    PartyGroup::where('type', 'Supplier')->select('id')
+                )),
+            ],
             'godown_id' => 'required|exists:godowns,id',
             'location' => 'nullable',
             'status' => 'required|boolean',
         ]);
         $user = Auth::user();
-        $user->item()->create($field);
+        $item = $user->item()->create($field);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'value' => $item->id,
+                'label' => "{$item->code} — {$item->name}",
+                'uom' => $item->uom->name,
+            ], 201);
+        }
+
         return redirect()->route('item.index');
     }
 
@@ -78,7 +104,15 @@ class ItemController extends Controller
      */
     public function show(Item $item)
     {
-        $item->load('voucherItem');
+        $item->load([
+            'category',
+            'uom',
+            'group',
+            'godown',
+            'mainSupplier',
+            'bomItems.bom',
+            'voucherItem.voucherEntry.voucher',
+        ]);
 
         $inbound = $item->voucherItem()
     ->whereHas('voucherEntry.voucher', fn ($q) => $q->where('type', 'Inbound'))
@@ -104,7 +138,10 @@ class ItemController extends Controller
         $godowns = Godown::All();
         $uoms = Uom::all();
         $groups = Group::all();
-        return view('item.edit', compact('item','parties','categories','uoms','godowns', 'groups'));
+        $mainSuppliers = Party::whereHas('partyGroup', fn ($query) => $query->where('type', 'Supplier'))
+            ->orderBy('name')
+            ->get();
+        return view('item.edit', compact('item', 'parties', 'categories', 'uoms', 'godowns', 'groups', 'mainSuppliers'));
     }
 
     /**
@@ -113,18 +150,30 @@ class ItemController extends Controller
     public function update(Request $request, Item $item)
     {
         $field = $request->validate([
-            'code' => ['required', Rule::unique('items')->ignore($item->id)],
-            'name' => 'nullable',
-            'uom_id'   => 'nullable',
+            'code' => ['required', 'string', Rule::unique('items', 'code')->ignore($item->id)],
+            'name' => 'required|string',
+            'uom_id' => 'required|integer|exists:uoms,id',
             'description' => 'nullable',
-            'group_id' => 'nullable',
-            'category_id' => 'nullable',
-            'opening' => 'nullable',
-            'opening_price' => 'nullable',
-            'reorder_level' => 'nullable',
-            'godown_id' => 'required',
+            'group_id' => 'required|integer|exists:groups,id',
+            'category_id' => 'required|integer|exists:categories,id',
+            'opening' => 'nullable|numeric',
+            'purchase_price' => 'nullable|numeric',
+            'minimum_level' => 'nullable|numeric',
+            'sales_price' => 'nullable|numeric',
+            'physical_stock_verified_on' => 'nullable|date',
+            'gst_rate' => 'nullable|numeric|min:0|max:100',
+            'hsn_number' => 'nullable|string|max:20',
+            'main_supplier_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('parties', 'id')->where(fn ($query) => $query->whereIn(
+                    'party_group_id',
+                    PartyGroup::where('type', 'Supplier')->select('id')
+                )),
+            ],
+            'godown_id' => 'required|exists:godowns,id',
             'location' => 'nullable',
-            'status' => 'nullable'
+            'status' => 'required|boolean',
         ]);
         $item->update($field);
         return redirect()->route('item.index');
@@ -137,5 +186,36 @@ class ItemController extends Controller
     {
         $item->delete();
         return redirect()->route('item.index');
+    }
+
+    public function export(): StreamedResponse
+    {
+        $items = Item::with(['category', 'uom', 'group', 'godown'])->get();
+
+        return response()->stream(function () use ($items) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['Code', 'Name', 'Category', 'Group', 'UOM', 'Godown', 'Opening', 'Purchase Price', 'Minimum Level', 'Sales Price', 'Status']);
+
+            foreach ($items as $item) {
+                fputcsv($file, [
+                    $item->code,
+                    $item->name,
+                    $item->category?->name,
+                    $item->group?->name,
+                    $item->uom?->name,
+                    $item->godown?->name,
+                    $item->opening,
+                    $item->purchase_price,
+                    $item->minimum_level,
+                    $item->sales_price,
+                    $item->status ? 'Active' : 'Inactive',
+                ]);
+            }
+
+            fclose($file);
+        }, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="items.csv"',
+        ]);
     }
 }

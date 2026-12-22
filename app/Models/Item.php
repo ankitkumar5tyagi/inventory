@@ -10,6 +10,13 @@ class Item extends Model
     /** @use HasFactory<\Database\Factories\ItemFactory> */
     use HasFactory;
 
+    protected function casts(): array
+    {
+        return [
+            'physical_stock_verified_on' => 'date',
+        ];
+    }
+
     protected $fillable = [
             'code',
             'name',
@@ -18,8 +25,13 @@ class Item extends Model
             'group_id',
             'category_id',
             'opening',
-            'opening_price',
-            'reorder_level',
+            'purchase_price',
+            'minimum_level',
+            'sales_price',
+            'physical_stock_verified_on',
+            'gst_rate',
+            'hsn_number',
+            'main_supplier_id',
             'godown_id',
             'location',
             'status'
@@ -43,6 +55,14 @@ class Item extends Model
     }
     public function voucherItem() {
         return $this->hasMany(VoucherItem::class);
+    }
+
+    public function mainSupplier() {
+        return $this->belongsTo(Party::class, 'main_supplier_id');
+    }
+
+    public function bomItems() {
+        return $this->hasMany(BomItem::class);
     }
 
 }

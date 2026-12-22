@@ -46,6 +46,10 @@
                     <svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M3 10h18M7 21v-7h10v7"/></svg>
                     <span>Godowns</span>
                 </a>
+                <a class="{{ request()->is('bom*') || request()->is('bomItem*') ? 'active' : '' }}" href="{{ route('bom.index') }}">
+                    <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 17h3"/></svg>
+                    <span>BOMs</span>
+                </a>
 
                 <p class="nav-label">Transactions</p>
                 <a class="{{ request()->is('voucher*') ? 'active' : '' }}" href="{{ route('voucher.index') }}">
@@ -56,13 +60,17 @@
                     <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c.5-5 3.5-8 7-8s6.5 3 7 8M16 5c3 0 5 2 5 5M17 13c3 0 5 2 5 5"/></svg>
                     <span>Parties</span>
                 </a>
+                <a class="{{ request()->is('project*') ? 'active' : '' }}" href="{{ route('project.index') }}">
+                    <svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM8 3v6M16 3v6M4 10h16M8 14h3M8 17h7"/></svg>
+                    <span>Projects</span>
+                </a>
             </nav>
 
-            <a class="side-user" href="{{ route('logout') }}">
+            <a class="side-user {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.edit') }}">
                 <span class="avatar">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>
                 <span class="side-user-copy">
                     <strong>{{ Auth::user()->name }}</strong>
-                    <small>Sign out</small>
+                    <small>View profile</small>
                 </span>
                 <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M14 3h6v18h-6"/></svg>
             </a>
@@ -95,10 +103,34 @@
                         <button type="button" class="flash-close" aria-label="Close">&times;</button>
                     </div>
                 @endif
+                @if (session('error'))
+                    <div class="flash-message error" role="alert">
+                        <span>{{ session('error') }}</span>
+                        <button type="button" class="flash-close" aria-label="Close">&times;</button>
+                    </div>
+                @endif
                 {{ $slot }}
             </main>
         </div>
     </div>
+    <dialog id="quickCreateDialog" class="modal quick-create-modal" data-config-url="{{ url('/quick-create') }}" aria-labelledby="quickCreateTitle">
+        <div class="quick-create-heading">
+            <div>
+                <h2 id="quickCreateTitle">Add new record</h2>
+                <p id="quickCreateHelp" class="modal-help"></p>
+            </div>
+            <button type="button" class="quick-create-close" id="quickCreateClose" aria-label="Close dialog">&times;</button>
+        </div>
+        <form id="quickCreateForm" method="POST">
+            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+            <div id="quickCreateFields" class="quick-create-fields"></div>
+            <p class="modal-error" id="quickCreateError" role="alert" hidden></p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" type="button" id="quickCreateCancel">Cancel</button>
+                <button class="btn" type="submit" id="quickCreateSave">Save and Select</button>
+            </div>
+        </form>
+    </dialog>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 </body>
 </html>

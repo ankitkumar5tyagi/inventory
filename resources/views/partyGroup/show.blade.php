@@ -1,6 +1,7 @@
 <x-Layout>
     <div class=" flex-1 h-20 w-4/5 m-auto p-10">
-    <h1>Parties>{{$partyGroup->name}}</h1>
+    <h1>Parties > {{ $partyGroup->name }}</h1>
+    <p>Type: {{ $partyGroup->type ?? 'Unclassified' }}</p>
     <a class="btn" href="/addParty?partyGroup={{ $partyGroup->id }}">Add New {{$partyGroup->name}}</a>
    <table>
         <thead>
@@ -21,8 +22,8 @@
         <tbody>
     @foreach ($partyGroup->party as $party)
         <tr>
-            <td>{{$party->partyGroup->name}}</td>
-            <td>{{$party->name}}</td>
+            <td><a href="{{ route('partyGroup.show', $partyGroup) }}">{{$partyGroup->name}}</a></td>
+            <td><a href="{{ route('party.show', $party) }}">{{$party->name}}</a></td>
             <td>{{$party->email}}</td>
             <td>{{$party->phone}}</td>
             <td>{{$party->address}}</td>

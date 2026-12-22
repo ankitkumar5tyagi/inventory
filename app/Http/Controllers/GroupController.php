@@ -50,7 +50,9 @@ class GroupController extends Controller
      */
     public function show(Group $group)
     {
-        //
+        $group->load('item.category', 'item.uom');
+
+        return view('group.show', compact('group'));
     }
 
     /**

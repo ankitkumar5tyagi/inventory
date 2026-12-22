@@ -1,4 +1,45 @@
-<x-Layout>
+<x-Layout title="Create Voucher Entry">
+    @if (!isset($voucher))
+        <div class="page-header">
+            <div>
+                <h1>Select Voucher Type</h1>
+                <p>Choose the inbound or outbound voucher type for this entry.</p>
+            </div>
+        </div>
+
+        @if ($vouchers->isEmpty())
+            <section class="content-card empty-state">
+                <strong>No voucher types are available</strong>
+                <p>Create a voucher type before recording an entry.</p>
+                @can('voucher_types.create')
+                    <a class="btn" href="{{ route('voucher.create') }}">Create Voucher Type</a>
+                @endcan
+            </section>
+        @else
+            <section class="voucher-card-grid" aria-label="Select voucher type">
+                @foreach ($vouchers as $voucherType)
+                    <article class="voucher-type-card">
+                        <a class="voucher-card-main" href="{{ route('addVoucherEntry', ['voucher' => $voucherType->id]) }}">
+                            <span class="voucher-card-icon {{ strtolower($voucherType->type) === 'outbound' ? 'outbound' : 'inbound' }}">
+                                <svg viewBox="0 0 24 24">
+                                    @if (strtolower($voucherType->type) === 'outbound')
+                                        <path d="M7 17 17 7M9 7h8v8"/>
+                                    @else
+                                        <path d="M17 7 7 17M15 17H7V9"/>
+                                    @endif
+                                </svg>
+                            </span>
+                            <span class="voucher-card-copy">
+                                <strong>{{ $voucherType->name }}</strong>
+                                <small>{{ $voucherType->type }} · Start new entry</small>
+                            </span>
+                            <svg class="voucher-card-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+                        </a>
+                    </article>
+                @endforeach
+            </section>
+        @endif
+    @else
     <div class="w-4/5 m-auto p-10">
         <h1>Create New {{ $voucher->name }}</h1>
 
@@ -22,11 +63,36 @@
                 <div class="select-with-action">
                     <select name="party_id">
                         @foreach ($parties as $party)
-                            <option value="{{ $party->id }}">{{ $party->name }}</option>
+                            <option value="{{ $party->id }}">{{ $party->name }} — {{ $party->partyGroup->name }}</option>
                         @endforeach
                     </select>
                     <x-quick-add-button entity="party" label="Party" />
                 </div>
+            </div>
+
+            <div class="inputdiv">
+                <label for="authorized_by_user_id">Authorized By:</label>
+                <select name="authorized_by_user_id" id="authorized_by_user_id">
+                    <option value="">Select User</option>
+                    @foreach ($users as $user)
+                        <option value="{{ $user->id }}" @selected(old('authorized_by_user_id') == $user->id)>{{ $user->name }}</option>
+                    @endforeach
+                </select>
+                @error('authorized_by_user_id') <span class="text-red-600">{{ $message }}</span> @enderror
+            </div>
+
+            <div class="inputdiv">
+                <label for="project_id">Project Number:</label>
+                <div class="select-with-action">
+                    <select name="project_id" id="project_id">
+                        <option value="">Select Project</option>
+                        @foreach ($projects as $project)
+                            <option value="{{ $project->id }}" @selected(old('project_id') == $project->id)>{{ $project->project_number }}</option>
+                        @endforeach
+                    </select>
+                    <x-quick-add-button entity="project" target="project_id" label="Project" />
+                </div>
+                @error('project_id') <span class="text-red-600">{{ $message }}</span> @enderror
             </div>
 
             <div class="inputdiv">
@@ -37,14 +103,14 @@
             {{-- VoucherItem Section --}}
             <h2 class="font-bold mt-6">Voucher Items</h2>
             <div id="voucherItems-container">
-                <div class="voucherItem-row flex items-end-safe " >
+                <div class="voucherItem-row voucher-item-entry">
                     <div class="inputdiv">
                         <label>Item:</label>
                         <div class="select-with-action">
                             <select name="voucherItems[0][item_id]" onchange="updateUOM(this)">
                                 <option value="">Select</option>
                                 @foreach ($items as $item)
-                                    <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }}</option>
+                                    <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }} — {{ $item->name }}</option>
                                 @endforeach
                             </select>
                             <x-quick-add-button entity="item" label="Item" />
@@ -66,6 +132,16 @@
                         <input type="text" name="voucherItems[0][rate]">
                     </div>
 
+                    <div class="inputdiv">
+                        <label>Received By:</label>
+                        <select name="voucherItems[0][received_by_user_id]">
+                            <option value="">Select User</option>
+                            @foreach ($users as $user)
+                                <option value="{{ $user->id }}" @selected(old('voucherItems.0.received_by_user_id') == $user->id)>{{ $user->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
                     <button type="button" class="btn" onclick="this.closest('.voucherItem-row').remove()">❌</button>
                 </div>
             </div>
@@ -85,7 +161,7 @@
             const container = document.getElementById('voucherItems-container');
 
             const row = document.createElement('div');
-            row.className = 'voucherItem-row flex items-end-safe';
+            row.className = 'voucherItem-row voucher-item-entry';
             row.innerHTML = `
                 <div class="inputdiv">
                     <label>Item:</label>
@@ -93,10 +169,12 @@
                         <select name="voucherItems[${transactionIndex}][item_id]" onchange="updateUOM(this)">
                             <option value="">Select</option>
                             @foreach ($items as $item)
-                                <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }}</option>
+                                <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }} — {{ $item->name }}</option>
                             @endforeach
                         </select>
-                        <button class="btn btn-secondary quick-add-button" type="button" data-quick-create-entity="item">+ Add Item</button>
+                        @if (Auth::user()->canAccess('items.create'))
+                            <button class="btn btn-secondary quick-add-button" type="button" data-quick-create-entity="item">+ Add Item</button>
+                        @endif
                     </div>
                 </div>
 
@@ -115,16 +193,22 @@
                     <input type="text" name="voucherItems[${transactionIndex}][rate]">
                 </div>
 
+                <div class="inputdiv">
+                    <label>Received By:</label>
+                    <select name="voucherItems[${transactionIndex}][received_by_user_id]">
+                        <option value="">Select User</option>
+                        @foreach ($users as $user)
+                            <option value="{{ $user->id }}">{{ $user->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <button type="button" class="btn" onclick="this.closest('.voucherItem-row').remove()">❌</button>
             `;
             container.appendChild(row);
             transactionIndex++;
         }
 
-        function updateUOM(select) {
-            const uom = select.options[select.selectedIndex].getAttribute('data-uom');
-            const uomInput = select.closest('.voucherItem-row').querySelector('.uom-input');
-            if (uomInput) uomInput.value = uom;
-        }
     </script>
+    @endif
 </x-Layout>

@@ -5,17 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use Illuminate\Http\Request;
 
+/** Manages the category lookup records used by inventory items. */
 class CategoryController extends Controller
 {
     public function index()
     {
         $categories = Category::all();
+
         return view('category.index', ['categories' => $categories]);
     }
 
     public function create()
     {
-        return view ('category.create');
+        return view('category.create');
     }
 
     public function store(Request $request)
@@ -37,11 +39,11 @@ class CategoryController extends Controller
         return redirect()->route('category.index');
     }
 
-    
     public function show(Category $category)
     {
         $items = $category->item()->with(['uom', 'group'])->get();
-        return view('category.show', compact('category','items'));
+
+        return view('category.show', compact('category', 'items'));
     }
 
     public function edit(Category $category)
@@ -57,12 +59,14 @@ class CategoryController extends Controller
         ]);
 
         $category->update($field);
+
         return redirect()->route('category.index');
     }
 
     public function destroy(Category $category)
     {
         Category::destroy($category->id);
+
         return redirect()->route('category.index');
     }
 }

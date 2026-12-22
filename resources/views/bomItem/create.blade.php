@@ -29,6 +29,7 @@
             <div class="inputdiv">
                 <label for="bom_number">BOM Number</label>
                 <div class="select-with-action">
+                    {{-- Submit the editable BOM number; the controller stores its stable ID. --}}
                     <select id="bom_number" name="bom_number" required>
                         <option value="">Select a BOM</option>
                         @foreach ($boms as $bom)

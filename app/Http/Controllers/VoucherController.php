@@ -6,6 +6,7 @@ use App\Models\Voucher;
 use App\Models\VoucherEntry;
 use Illuminate\Http\Request;
 
+/** Manages inbound and outbound voucher types. */
 class VoucherController extends Controller
 {
     /**
@@ -20,14 +21,19 @@ class VoucherController extends Controller
             ->orderBy('type')
             ->get();
 
-        $vouchers = Voucher::query()
-            ->withCount('voucherEntry')
-            ->orderBy('name')
-            ->get();
-        $voucherEntries = VoucherEntry::with(['voucher', 'party'])
-            ->orderByDesc('date')
-            ->orderByDesc('id')
-            ->get();
+        $voucherQuery = Voucher::query()->orderBy('name');
+
+        if (request()->user()->canAccess('voucher_entries.view')) {
+            $voucherQuery->withCount('voucherEntry');
+        }
+
+        $vouchers = $voucherQuery->get();
+        $voucherEntries = request()->user()->canAccess('voucher_entries.view')
+            ? VoucherEntry::with(['voucher', 'party'])
+                ->orderByDesc('date')
+                ->orderByDesc('id')
+                ->get()
+            : collect();
 
         return view('voucher.index', compact('vouchers', 'voucherEntries'));
     }
@@ -47,7 +53,7 @@ class VoucherController extends Controller
     {
         $fields = $request->validate([
             'name' => 'required',
-            'type' => 'required'
+            'type' => 'required',
         ]);
         $voucher = Voucher::create($fields);
 
@@ -66,8 +72,11 @@ class VoucherController extends Controller
      */
     public function show(Voucher $voucher)
     {
-        $voucher->load('voucherEntry.party');
-        $voucher->loadCount('voucherEntry');
+        if (request()->user()->canAccess('voucher_entries.view')) {
+            $voucher->load('voucherEntry.party');
+            $voucher->loadCount('voucherEntry');
+        }
+
         return view('voucher.show', compact('voucher'));
     }
 
@@ -86,9 +95,10 @@ class VoucherController extends Controller
     {
         $fields = $request->validate([
             'name' => 'required',
-            'type' => 'required'
+            'type' => 'required',
         ]);
         $voucher->update($fields);
+
         return redirect()->route('voucher.index');
     }
 
@@ -98,6 +108,7 @@ class VoucherController extends Controller
     public function destroy(Voucher $voucher)
     {
         $voucher->delete();
+
         return redirect()->route('voucher.index');
     }
 }

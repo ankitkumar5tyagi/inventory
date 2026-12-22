@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** A customer, supplier, employee, or other business party. */
 class Party extends Model
 {
     /** @use HasFactory<\Database\Factories\SupplierFactory> */
@@ -19,18 +20,26 @@ class Party extends Model
         'company',
         'pan',
         'gst',
-        'status'
+        'status',
     ];
 
-    public function voucherEntry(){
+    public function voucherEntry()
+    {
         return $this->hasMany(VoucherEntry::class);
     }
 
-    public function partyGroup() {
+    public function partyGroup()
+    {
         return $this->belongsTo(PartyGroup::class);
     }
 
-    public function projects() {
+    public function projects()
+    {
         return $this->hasMany(Project::class, 'customer_id');
+    }
+
+    public function suppliedItems()
+    {
+        return $this->hasMany(Item::class, 'main_supplier_id');
     }
 }

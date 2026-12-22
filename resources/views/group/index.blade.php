@@ -4,7 +4,9 @@
             <h1>Groups</h1>
             <p>Browse and manage item groups</p>
         </div>
-        <a class="btn" href="{{ route('group.create') }}">Add Group</a>
+        @can('groups.create')
+            <a class="btn" href="{{ route('group.create') }}">Add Group</a>
+        @endcan
     </div>
 
     @if ($groups->isEmpty())
@@ -28,12 +30,16 @@
                     </a>
                     <p class="directory-card-description">{{ $group->description ?: 'No description provided.' }}</p>
                     <div class="directory-card-actions">
-                        <a class="warningbtn" href="{{ route('group.edit', $group) }}">Edit</a>
-                        <form action="{{ route('group.destroy', $group) }}" method="POST">
-                            @csrf
-                            @method('DELETE')
-                            <button class="dangerbtn" type="submit">Delete</button>
-                        </form>
+                        @can('groups.edit')
+                            <a class="warningbtn" href="{{ route('group.edit', $group) }}">Edit</a>
+                        @endcan
+                        @can('groups.delete')
+                            <form action="{{ route('group.destroy', $group) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <button class="dangerbtn" type="submit">Delete</button>
+                            </form>
+                        @endcan
                     </div>
                 </article>
             @endforeach

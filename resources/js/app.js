@@ -1,5 +1,6 @@
 import './bootstrap';
 
+// Keep the item form's status label aligned with its active checkbox.
 const status = document.getElementById('status');
 const statusbox = document.getElementById('statusbox');
 if (status && statusbox) {
@@ -11,6 +12,7 @@ if (status && statusbox) {
     statusbox.addEventListener('change', updateStatus);
 }
 
+// Handle the responsive navigation and dismissible flash messages.
 const menuButton = document.getElementById('menuButton');
 const sidebar = document.getElementById('sidebar');
 const sidebarOverlay = document.getElementById('sidebarOverlay');
@@ -30,24 +32,27 @@ document.querySelectorAll('.flash-close').forEach((button) => {
     button.addEventListener('click', () => button.closest('.flash-message')?.remove());
 });
 
+// Update the UOM field whenever an item is selected on a voucher form.
+window.updateUOM = (select) => {
+    if (!select) return;
+    const uom = select.selectedOptions[0]?.dataset.uom || '';
+    const row = select.closest('.voucherItem-row');
+    const uomInput = row
+        ? row.querySelector('.uom-input')
+        : document.getElementById('uom');
+    if (uomInput) uomInput.value = uom;
+};
+
+// Filter visible rows in the current data table.
 const tableSearch = document.getElementById('tableSearch');
 tableSearch?.addEventListener('input', (event) => {
     const query = event.target.value.trim().toLowerCase();
     document.querySelectorAll('table tbody tr').forEach((row) => {
         row.style.display = !query || row.textContent.toLowerCase().includes(query) ? '' : 'none';
     });
-
-    window.updateUOM = (select) => {
-        if (!select) return;
-        const uom = select.selectedOptions[0]?.dataset.uom || '';
-        const row = select.closest('.voucherItem-row');
-        const uomInput = row
-            ? row.querySelector('.uom-input')
-            : document.getElementById('uom');
-        if (uomInput) uomInput.value = uom;
-    };
 });
 
+// Add responsive labels to data and key-value tables.
 document.querySelectorAll('.main-content table').forEach((table) => {
     const headers = Array.from(table.querySelectorAll('thead tr:last-child th'))
         .map((header) => header.textContent.trim());
@@ -77,10 +82,12 @@ document.querySelectorAll('.main-content table').forEach((table) => {
     });
 });
 
+// Keep row-level navigation from intercepting nested controls.
 document.querySelectorAll('tbody tr[onclick] a, tbody tr[onclick] button').forEach((element) => {
     element.addEventListener('click', (event) => event.stopPropagation());
 });
 
+// Build and submit the nested quick-create dialog.
 const quickCreateDialog = document.getElementById('quickCreateDialog');
 const quickCreateForm = document.getElementById('quickCreateForm');
 const quickCreateFields = document.getElementById('quickCreateFields');
@@ -312,6 +319,33 @@ quickCreateDialog?.addEventListener('cancel', (event) => {
     event.preventDefault();
     closeQuickCreate();
 });
+
+const userAddButton = document.querySelector('[data-user-options-url]');
+if (userAddButton) {
+    const refreshUserOptions = async () => {
+        const response = await fetch(userAddButton.dataset.userOptionsUrl, {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store',
+        });
+        if (!response.ok) {
+            throw new Error(`Could not refresh user options (${response.status}).`);
+        }
+
+        const users = await response.json();
+        document.querySelectorAll('select[data-user-select]').forEach((select) => {
+            const selectedUserId = select.value;
+            select.replaceChildren(new Option('Select User', ''));
+            users.forEach((user) => select.add(new Option(user.name, String(user.id))));
+            select.value = selectedUserId;
+        });
+    };
+
+    window.addEventListener('focus', () => {
+        if (document.visibilityState === 'visible') {
+            refreshUserOptions().catch((error) => console.error(error));
+        }
+    });
+}
 
 quickCreateForm?.addEventListener('submit', async (event) => {
     event.preventDefault();

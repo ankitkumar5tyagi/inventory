@@ -11,7 +11,7 @@
                 <select name="party_group_id" id="party_group_id" @error('party_group_id') style="border-color: red;"@enderror>
                     <option>Select Group</option>
                     @foreach ($partyGroups as $parties)
-                        <option value="{{ $parties->id }}" {{($parties->id == $partyGroup->id)? "selected" : ""}}>{{$parties->name}}</option>
+                        <option value="{{ $parties->id }}" {{ old('party_group_id', $partyGroup->id) == $parties->id ? 'selected' : '' }}>{{ $parties->name }} — {{ $parties->type ?? 'Unclassified' }}</option>
                     @endforeach
                 </select>
                 <x-quick-add-button entity="party_group" target="party_group_id" label="Party Group" />

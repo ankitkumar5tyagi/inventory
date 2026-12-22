@@ -6,11 +6,22 @@ use App\Models\Bom;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+/** Manages BOM headers while keeping BOM numbers editable and unique. */
 class BomController extends Controller
 {
     public function index()
     {
-        $boms = Bom::withCount(['bomItems', 'projects'])->orderBy('bom_number')->get();
+        $query = Bom::query();
+
+        if (request()->user()->canAccess('bom_items.view')) {
+            $query->withCount('bomItems');
+        }
+
+        if (request()->user()->canAccess('projects.view')) {
+            $query->withCount('projects');
+        }
+
+        $boms = $query->orderBy('bom_number')->get();
 
         return view('bom.index', compact('boms'));
     }
@@ -43,7 +54,13 @@ class BomController extends Controller
 
     public function show(Bom $bom)
     {
-        $bom->load(['bomItems.item', 'projects.customer', 'projects.projectGroup']);
+        if (request()->user()->canAccess('bom_items.view')) {
+            $bom->load('bomItems.item');
+        }
+
+        if (request()->user()->canAccess('projects.view')) {
+            $bom->load('projects.customer');
+        }
 
         return view('bom.show', compact('bom'));
     }
@@ -60,7 +77,7 @@ class BomController extends Controller
                 'required',
                 'string',
                 'max:64',
-                Rule::unique('boms', 'bom_number')->ignore($bom->bom_number, 'bom_number'),
+                Rule::unique('boms', 'bom_number')->ignore($bom->id),
             ],
             'fg_name' => ['required', 'string', 'max:255'],
             'fg_model' => ['nullable', 'string', 'max:255'],

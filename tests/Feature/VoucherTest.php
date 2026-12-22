@@ -1,8 +1,13 @@
 <?php
 
+use App\Models\Category;
+use App\Models\Godown;
+use App\Models\Group;
+use App\Models\PartyGroup;
+use App\Models\Uom;
 use App\Models\User;
 use App\Models\Voucher;
-use App\Models\PartyGroup;
+use App\Models\VoucherEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -22,6 +27,33 @@ test('voucher index displays voucher types as cards', function () {
         ->assertSee('Inbound · 0 entries')
         ->assertSee('Recorded Vouchers')
         ->assertDontSee('voucher-group-filter');
+});
+
+test('voucher entry create selects a type before rendering the entry form', function () {
+    $user = User::factory()->create();
+    $voucher = Voucher::create(['name' => 'Purchase Voucher', 'type' => 'Inbound']);
+
+    $this->actingAs($user)
+        ->get(route('voucherEntry.create'))
+        ->assertOk()
+        ->assertSee('Select Voucher Type')
+        ->assertSee('Purchase Voucher')
+        ->assertSee(route('addVoucherEntry', ['voucher' => $voucher->id]), false);
+
+    $this->get(route('addVoucherEntry', ['voucher' => $voucher->id]))
+        ->assertOk()
+        ->assertSee('Create New Purchase Voucher')
+        ->assertSee('name="voucher_id" value="'.$voucher->id.'"', false);
+});
+
+test('voucher entry create explains when no voucher types exist', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('voucherEntry.create'))
+        ->assertOk()
+        ->assertSee('No voucher types are available')
+        ->assertSee('Create Voucher Type');
 });
 
 test('voucher index shows all voucher types and recorded entries below the cards', function () {
@@ -94,5 +126,67 @@ test('dashboard voucher count reflects entries rather than voucher groups', func
         ->get('/')
         ->assertOk()
         ->assertSee('<span>Vouchers</span><strong>1</strong>', false)
-        ->assertSee('href="'.route('voucherEntry.index').'"', false);
+        ->assertSee('href="'.route('voucher.index').'"', false);
+});
+
+test('voucher entry create and update persist only validated item lines', function () {
+    $user = User::factory()->create();
+    $partyGroup = PartyGroup::create(['name' => 'Suppliers', 'type' => 'Supplier']);
+    $party = $partyGroup->party()->create(['name' => 'Example Supplier']);
+    $voucher = Voucher::create(['name' => 'Purchase', 'type' => 'Inbound']);
+    $uom = Uom::create(['name' => 'PCS', 'description' => 'Pieces']);
+    $group = Group::create(['name' => 'General', 'description' => 'General items']);
+    $category = Category::create(['name' => 'General']);
+    $godown = Godown::create(['name' => 'Main', 'description' => 'Main storage']);
+    $item = $user->item()->create([
+        'code' => 'VOUCHER-ITEM',
+        'name' => 'Test item',
+        'uom_id' => $uom->id,
+        'group_id' => $group->id,
+        'category_id' => $category->id,
+        'godown_id' => $godown->id,
+        'status' => true,
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('voucherEntry.store'), [
+            'voucher_id' => $voucher->id,
+            'date' => '2026-12-01',
+            'voucher_no' => 'PUR-100',
+            'party_id' => $party->id,
+            'voucherItems' => [
+                ['item_id' => $item->id, 'quantity' => 1, 'uom' => 'PCS', 'rate' => 10],
+            ],
+        ])
+        ->assertRedirect(route('voucher.show', $voucher));
+
+    $voucherEntry = VoucherEntry::firstOrFail();
+    $this->assertDatabaseHas('voucher_items', [
+        'voucher_entry_id' => $voucherEntry->id,
+        'item_id' => $item->id,
+        'quantity' => 1,
+        'uom' => 'PCS',
+        'rate' => 10,
+    ]);
+
+    $this->actingAs($user)
+        ->put(route('voucherEntry.update', $voucherEntry), [
+            'voucher_id' => $voucher->id,
+            'date' => '2026-12-02',
+            'voucher_no' => 'PUR-100',
+            'party_id' => $party->id,
+            'voucherItems' => [
+                ['item_id' => $item->id, 'quantity' => 2, 'uom' => 'PCS', 'rate' => 12],
+            ],
+        ])
+        ->assertRedirect(route('voucher.show', $voucher));
+
+    $this->assertDatabaseCount('voucher_items', 1);
+    $this->assertDatabaseHas('voucher_items', [
+        'voucher_entry_id' => $voucherEntry->id,
+        'item_id' => $item->id,
+        'quantity' => 2,
+        'uom' => 'PCS',
+        'rate' => 12,
+    ]);
 });

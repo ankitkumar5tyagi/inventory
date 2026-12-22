@@ -9,33 +9,64 @@ use App\Models\Item;
 use App\Models\Party;
 use App\Models\PartyGroup;
 use App\Models\Uom;
-use GMP;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/** Manages inventory items, their details, and the item CSV export. */
 class ItemController extends Controller
 {
-
     public function generateItemCode()
-{
-    do {
-        $code = strtolower(Str::random(8)); // Generates random 8-char alphanumeric
-    } while (Item::where('code', $code)->exists());
+    {
+        do {
+            $code = strtolower(Str::random(8)); // Generates random 8-char alphanumeric
+        } while (Item::where('code', $code)->exists());
 
-    return $code;
-}
-
+        return $code;
+    }
 
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $items = Item::with(['category', 'uom', 'group', 'godown', 'mainSupplier'])->get();
-        return view('item.index', compact('items'));
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'group_id' => ['nullable', 'integer', 'exists:groups,id'],
+            'godown_id' => ['nullable', 'integer', 'exists:godowns,id'],
+            'status' => ['nullable', 'in:active,inactive'],
+        ]);
+
+        $itemsQuery = Item::with(['category', 'uom', 'group', 'godown', 'mainSupplier']);
+
+        if (filled($filters['search'] ?? null)) {
+            $search = trim($filters['search']);
+            $itemsQuery->where(function ($query) use ($search) {
+                $query->where('code', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        foreach (['category_id', 'group_id', 'godown_id'] as $filter) {
+            if (filled($filters[$filter] ?? null)) {
+                $itemsQuery->where($filter, $filters[$filter]);
+            }
+        }
+
+        if (filled($filters['status'] ?? null)) {
+            $itemsQuery->where('status', $filters['status'] === 'active');
+        }
+
+        $items = $itemsQuery->get();
+        $categories = Category::orderBy('name')->get();
+        $groups = Group::orderBy('name')->get();
+        $godowns = Godown::orderBy('name')->get();
+
+        return view('item.index', compact('items', 'categories', 'groups', 'godowns', 'filters'));
     }
 
     /**
@@ -48,9 +79,11 @@ class ItemController extends Controller
         $godowns = Godown::all();
         $groups = Group::all();
         $uoms = Uom::all();
-        $mainSuppliers = Party::whereHas('partyGroup', fn ($query) => $query->where('type', 'Supplier'))
+        $mainSuppliers = Party::with('partyGroup')
+            ->whereHas('partyGroup', fn ($query) => $query->where('type', 'Supplier'))
             ->orderBy('name')
             ->get();
+
         return view('item.create', compact('godowns', 'groups', 'categories', 'uoms', 'mainSuppliers') + ['code' => $generatedCode]);
     }
 
@@ -110,20 +143,21 @@ class ItemController extends Controller
             'group',
             'godown',
             'mainSupplier',
+            'user',
             'bomItems.bom',
             'voucherItem.voucherEntry.voucher',
+            'voucherItem.voucherEntry.party',
         ]);
 
         $inbound = $item->voucherItem()
-    ->whereHas('voucherEntry.voucher', fn ($q) => $q->where('type', 'Inbound'))
-    ->sum('quantity');
+            ->whereHas('voucherEntry.voucher', fn ($q) => $q->where('type', 'Inbound'))
+            ->sum('quantity');
 
-    $outbound = $item->voucherItem()
-    ->whereHas('voucherEntry.voucher', fn ($q) => $q->where('type', 'Outbound'))
-    ->sum('quantity');
+        $outbound = $item->voucherItem()
+            ->whereHas('voucherEntry.voucher', fn ($q) => $q->where('type', 'Outbound'))
+            ->sum('quantity');
 
-    $availableQty = $inbound - $outbound + $item->opening;
-
+        $availableQty = $inbound - $outbound + $item->opening;
 
         return view('item.show', compact('item', 'availableQty'));
     }
@@ -138,9 +172,11 @@ class ItemController extends Controller
         $godowns = Godown::All();
         $uoms = Uom::all();
         $groups = Group::all();
-        $mainSuppliers = Party::whereHas('partyGroup', fn ($query) => $query->where('type', 'Supplier'))
+        $mainSuppliers = Party::with('partyGroup')
+            ->whereHas('partyGroup', fn ($query) => $query->where('type', 'Supplier'))
             ->orderBy('name')
             ->get();
+
         return view('item.edit', compact('item', 'parties', 'categories', 'uoms', 'godowns', 'groups', 'mainSuppliers'));
     }
 
@@ -176,6 +212,7 @@ class ItemController extends Controller
             'status' => 'required|boolean',
         ]);
         $item->update($field);
+
         return redirect()->route('item.index');
     }
 
@@ -185,30 +222,75 @@ class ItemController extends Controller
     public function destroy(Item $item)
     {
         $item->delete();
+
         return redirect()->route('item.index');
     }
 
     public function export(): StreamedResponse
     {
-        $items = Item::with(['category', 'uom', 'group', 'godown'])->get();
+        $items = Item::with(['category', 'uom', 'group', 'godown', 'mainSupplier', 'user'])->get();
 
         return response()->stream(function () use ($items) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['Code', 'Name', 'Category', 'Group', 'UOM', 'Godown', 'Opening', 'Purchase Price', 'Minimum Level', 'Sales Price', 'Status']);
+            fputcsv($file, [
+                'ID',
+                'Code',
+                'Name',
+                'UOM ID',
+                'UOM',
+                'Description',
+                'Group ID',
+                'Group',
+                'Category ID',
+                'Category',
+                'Created By User ID',
+                'Created By',
+                'Opening Stock',
+                'Purchase Price',
+                'Minimum Level',
+                'Godown ID',
+                'Godown',
+                'Location',
+                'Status',
+                'Sales Price',
+                'Physical Stock Verified On',
+                'GST Rate',
+                'HSN Number',
+                'Main Supplier ID',
+                'Main Supplier',
+                'Created At',
+                'Updated At',
+            ]);
 
             foreach ($items as $item) {
                 fputcsv($file, [
+                    $item->id,
                     $item->code,
                     $item->name,
-                    $item->category?->name,
-                    $item->group?->name,
+                    $item->uom_id,
                     $item->uom?->name,
-                    $item->godown?->name,
+                    $item->description,
+                    $item->group_id,
+                    $item->group?->name,
+                    $item->category_id,
+                    $item->category?->name,
+                    $item->user_id,
+                    $item->user?->name,
                     $item->opening,
                     $item->purchase_price,
                     $item->minimum_level,
-                    $item->sales_price,
+                    $item->godown_id,
+                    $item->godown?->name,
+                    $item->location,
                     $item->status ? 'Active' : 'Inactive',
+                    $item->sales_price,
+                    $item->physical_stock_verified_on?->format('Y-m-d'),
+                    $item->gst_rate,
+                    $item->hsn_number,
+                    $item->main_supplier_id,
+                    $item->mainSupplier?->name,
+                    $item->created_at?->toDateTimeString(),
+                    $item->updated_at?->toDateTimeString(),
                 ]);
             }
 

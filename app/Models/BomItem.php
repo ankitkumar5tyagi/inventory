@@ -4,12 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** An inventory item and its per-unit consumption in a BOM. */
 class BomItem extends Model
 {
     protected $fillable = [
         'item_id',
+        'bom_id',
         'consumption_per_unit',
-        'bom_number',
     ];
 
     public function item()
@@ -19,6 +20,6 @@ class BomItem extends Model
 
     public function bom()
     {
-        return $this->belongsTo(Bom::class, 'bom_number', 'bom_number');
+        return $this->belongsTo(Bom::class);
     }
 }

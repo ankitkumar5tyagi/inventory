@@ -5,8 +5,12 @@
             <p>Manage finished goods and their component lists.</p>
         </div>
         <div class="topbar-actions">
-            <a class="btn btn-secondary" href="{{ route('bomItem.index') }}">Manage BOM Items</a>
-            <a class="btn" href="{{ route('bom.create') }}">Add BOM</a>
+            @can('bom_items.view')
+                <a class="btn btn-secondary" href="{{ route('bomItem.index') }}">Manage BOM Items</a>
+            @endcan
+            @can('boms.create')
+                <a class="btn" href="{{ route('bom.create') }}">Add BOM</a>
+            @endcan
         </div>
     </div>
 
@@ -17,8 +21,8 @@
                     <th>BOM Number</th>
                     <th>FG Name</th>
                     <th>FG Model</th>
-                    <th>BOM Items</th>
-                    <th>Projects</th>
+                    @can('bom_items.view')<th>BOM Items</th>@endcan
+                    @can('projects.view')<th>Projects</th>@endcan
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -28,15 +32,19 @@
                         <td><strong>{{ $bom->bom_number }}</strong></td>
                         <td>{{ $bom->fg_name }}</td>
                         <td>{{ $bom->fg_model }}</td>
-                        <td>{{ $bom->bom_items_count }}</td>
-                        <td>{{ $bom->projects_count }}</td>
+                        @can('bom_items.view')<td>{{ $bom->bom_items_count }}</td>@endcan
+                        @can('projects.view')<td>{{ $bom->projects_count }}</td>@endcan
                         <td class="table-actions">
-                            <a class="warningbtn" href="{{ route('bom.edit', $bom) }}">Edit</a>
-                            <form action="{{ route('bom.destroy', $bom) }}" method="POST">
-                                @csrf
-                                @method('DELETE')
-                                <button class="dangerbtn" type="submit">Delete</button>
-                            </form>
+                            @can('boms.edit')
+                                <a class="warningbtn" href="{{ route('bom.edit', $bom) }}">Edit</a>
+                            @endcan
+                            @can('boms.delete')
+                                <form action="{{ route('bom.destroy', $bom) }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="dangerbtn" type="submit">Delete</button>
+                                </form>
+                            @endcan
                         </td>
                     </tr>
                 @empty

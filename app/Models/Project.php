@@ -4,16 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** A project with stable database links and editable business identifiers. */
 class Project extends Model
 {
-    protected $primaryKey = 'project_number';
-    public $incrementing = false;
-    protected $keyType = 'string';
-
     protected $fillable = [
         'project_number',
         'customer_id',
-        'bom_number',
+        'bom_id',
         'project_group_id',
         'order_qty',
         'start_date',
@@ -36,11 +33,16 @@ class Project extends Model
 
     public function bom()
     {
-        return $this->belongsTo(Bom::class, 'bom_number', 'bom_number');
+        return $this->belongsTo(Bom::class);
     }
 
     public function projectGroup()
     {
         return $this->belongsTo(ProjectGroup::class);
+    }
+
+    public function voucherEntry()
+    {
+        return $this->hasMany(VoucherEntry::class);
     }
 }

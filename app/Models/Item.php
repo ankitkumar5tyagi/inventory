@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** Inventory item attributes and relationships to stock lookups and transactions. */
 class Item extends Model
 {
     /** @use HasFactory<\Database\Factories\ItemFactory> */
@@ -18,51 +19,62 @@ class Item extends Model
     }
 
     protected $fillable = [
-            'code',
-            'name',
-            'uom_id',
-            'description',
-            'group_id',
-            'category_id',
-            'opening',
-            'purchase_price',
-            'minimum_level',
-            'sales_price',
-            'physical_stock_verified_on',
-            'gst_rate',
-            'hsn_number',
-            'main_supplier_id',
-            'godown_id',
-            'location',
-            'status'
+        'code',
+        'name',
+        'uom_id',
+        'description',
+        'group_id',
+        'category_id',
+        'opening',
+        'purchase_price',
+        'minimum_level',
+        'sales_price',
+        'physical_stock_verified_on',
+        'gst_rate',
+        'hsn_number',
+        'main_supplier_id',
+        'godown_id',
+        'location',
+        'status',
     ];
 
-    public function user() {
+    public function user()
+    {
         return $this->belongsTo(User::class);
     }
 
-    public function category() {
+    public function category()
+    {
         return $this->belongsTo(Category::class);
     }
-    public function uom() {
+
+    public function uom()
+    {
         return $this->belongsTo(Uom::class);
     }
-    public function group() {
+
+    public function group()
+    {
         return $this->belongsTo(Group::class);
     }
-    public function godown() {
+
+    public function godown()
+    {
         return $this->belongsTo(Godown::class);
     }
-    public function voucherItem() {
+
+    public function voucherItem()
+    {
         return $this->hasMany(VoucherItem::class);
     }
 
-    public function mainSupplier() {
+    public function mainSupplier()
+    {
         return $this->belongsTo(Party::class, 'main_supplier_id');
     }
 
-    public function bomItems() {
+    public function bomItems()
+    {
         return $this->hasMany(BomItem::class);
     }
-
 }

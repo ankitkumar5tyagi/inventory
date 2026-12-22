@@ -6,33 +6,52 @@ use App\Models\ProjectGroup;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+/** Manages project groups and filters their projects by status. */
 class ProjectGroupController extends Controller
 {
     public function index()
     {
-        return redirect()->route('project.index');
+        if (request()->user()->canAccess('projects.view')) {
+            return redirect()->route('project.index');
+        }
+
+        $query = ProjectGroup::query()->withCount('projects')->orderBy('name');
+
+        if (request()->user()->canAccess('projects.view')) {
+            $query->with(['projects' => fn ($query) => $query
+                ->with(['customer', 'bom'])
+                ->orderBy('project_number')]);
+        }
+
+        $projectGroups = $query->get();
+
+        return view('projectGroup.index', compact('projectGroups'));
     }
 
     public function show(ProjectGroup $projectGroup, Request $request)
     {
-        $statusCounts = $projectGroup->projects()
-            ->select('status')
-            ->selectRaw('COUNT(*) as projects_count')
-            ->groupBy('status')
-            ->orderBy('status')
-            ->get();
+        $statusCounts = request()->user()->canAccess('projects.view')
+            ? $projectGroup->projects()
+                ->select('status')
+                ->selectRaw('COUNT(*) as projects_count')
+                ->groupBy('status')
+                ->orderBy('status')
+                ->get()
+            : collect();
         $selectedStatus = (string) $request->query('status', 'all');
         $availableStatuses = $statusCounts->pluck('status')->all();
 
-        if ($selectedStatus !== 'all' && !in_array($selectedStatus, $availableStatuses, true)) {
+        if ($selectedStatus !== 'all' && ! in_array($selectedStatus, $availableStatuses, true)) {
             $selectedStatus = 'all';
         }
 
-        $projectGroup->load(['projects' => function ($query) use ($selectedStatus) {
-            $query->with(['customer', 'bom'])
-                ->when($selectedStatus !== 'all', fn ($query) => $query->where('status', $selectedStatus))
-                ->orderBy('project_number');
-        }]);
+        if (request()->user()->canAccess('projects.view')) {
+            $projectGroup->load(['projects' => function ($query) use ($selectedStatus) {
+                $query->with(['customer', 'bom'])
+                    ->when($selectedStatus !== 'all', fn ($query) => $query->where('status', $selectedStatus))
+                    ->orderBy('project_number');
+            }]);
+        }
 
         return view('projectGroup.show', compact('projectGroup', 'statusCounts', 'selectedStatus'));
     }

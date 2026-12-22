@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** A named group of projects. */
 class ProjectGroup extends Model
 {
     protected $fillable = [

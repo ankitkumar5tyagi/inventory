@@ -5,8 +5,12 @@
             <p>Browse and manage individual parties</p>
         </div>
         <div class="page-header-actions">
-            <a class="btn btn-secondary" href="{{ route('parties.export') }}">Download</a>
-            <a class="btn" href="{{ route('party.create') }}">Add Party</a>
+            @can('parties.export')
+                <a class="btn btn-secondary" href="{{ route('parties.export') }}">Download</a>
+            @endcan
+            @can('parties.create')
+                <a class="btn" href="{{ route('party.create') }}">Add Party</a>
+            @endcan
         </div>
     </div>
 
@@ -19,18 +23,24 @@
         <section class="directory-card-grid" aria-label="Parties">
             @foreach ($parties as $party)
                 <article class="directory-card">
-                    <a class="directory-card-main" href="{{ route('party.show', $party) }}">
+                    <div class="directory-card-main">
                         <span class="directory-card-icon party-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.5-5 3.5-8 8-8s7.5 3 8 8"/></svg>
                         </span>
                         <span class="directory-card-copy">
-                            <strong>{{ $party->name }}</strong>
-                            <small>{{ $party->partyGroup->name ?? 'No party group' }}</small>
+                            <strong><a href="{{ route('party.show', $party) }}">{{ $party->name }}</a></strong>
+                            <small>
+                                @if (Auth::user()->canAccess('party_groups.view') && $party->partyGroup)
+                                    <a href="{{ route('partyGroup.show', $party->partyGroup) }}">{{ $party->partyGroup->name }}</a>
+                                @else
+                                    —
+                                @endif
+                            </small>
                         </span>
                         <span class="directory-card-status {{ $party->status ? 'is-active' : 'is-inactive' }}">
                             {{ $party->status ? 'Active' : 'Inactive' }}
                         </span>
-                    </a>
+                    </div>
                     <dl class="directory-card-details">
                         @if ($party->email)
                             <div><dt>Email</dt><dd>{{ $party->email }}</dd></div>
@@ -52,12 +62,16 @@
                         @endif
                     </dl>
                     <div class="directory-card-actions">
-                        <a class="warningbtn" href="{{ route('party.edit', $party) }}">Edit</a>
-                        <form action="{{ route('party.destroy', $party) }}" method="POST">
-                            @csrf
-                            @method('DELETE')
-                            <button class="dangerbtn" type="submit">Delete</button>
-                        </form>
+                        @can('parties.edit')
+                            <a class="warningbtn" href="{{ route('party.edit', $party) }}">Edit</a>
+                        @endcan
+                        @can('parties.delete')
+                            <form action="{{ route('party.destroy', $party) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <button class="dangerbtn" type="submit">Delete</button>
+                            </form>
+                        @endcan
                     </div>
                 </article>
             @endforeach

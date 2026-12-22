@@ -4,7 +4,9 @@
             <h1>Categories</h1>
             <p>Browse and manage item categories</p>
         </div>
-        <a class="btn" href="{{ route('category.create') }}">Add Category</a>
+        @can('categories.create')
+            <a class="btn" href="{{ route('category.create') }}">Add Category</a>
+        @endcan
     </div>
 
     @if ($categories->isEmpty())
@@ -28,12 +30,16 @@
                     </a>
                     <p class="directory-card-description">{{ $category->description ?: 'No description provided.' }}</p>
                     <div class="directory-card-actions">
-                        <a class="warningbtn" href="{{ route('category.edit', $category) }}">Edit</a>
-                        <form action="{{ route('category.destroy', $category) }}" method="POST">
-                            @csrf
-                            @method('DELETE')
-                            <button class="dangerbtn" type="submit">Delete</button>
-                        </form>
+                        @can('categories.edit')
+                            <a class="warningbtn" href="{{ route('category.edit', $category) }}">Edit</a>
+                        @endcan
+                        @can('categories.delete')
+                            <form action="{{ route('category.destroy', $category) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <button class="dangerbtn" type="submit">Delete</button>
+                            </form>
+                        @endcan
                     </div>
                 </article>
             @endforeach

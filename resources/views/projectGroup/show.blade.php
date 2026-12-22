@@ -2,11 +2,13 @@
     <div class="page-header">
         <div><h1>{{ $projectGroup->name }}</h1><p>{{ $projectGroup->description }}</p></div>
         <div class="page-header-actions">
-            <a class="btn btn-secondary" href="{{ route('project.index') }}">Back to Projects</a>
-            <a class="btn" href="{{ route('projectGroup.edit', $projectGroup) }}">Edit Project Group</a>
+            <a class="btn btn-secondary" href="{{ Auth::user()->canAccess('projects.view') ? route('project.index') : route('projectGroup.index') }}">Back</a>
+            @can('project_groups.edit')
+                <a class="btn" href="{{ route('projectGroup.edit', $projectGroup) }}">Edit Project Group</a>
+            @endcan
         </div>
     </div>
-    @if ($statusCounts->isNotEmpty())
+    @if (Auth::user()->canAccess('projects.view') && $statusCounts->isNotEmpty())
         <nav class="project-group-filters" aria-label="Filter projects by status">
             <a class="{{ $selectedStatus === 'all' ? 'active' : '' }}" href="{{ route('projectGroup.show', $projectGroup) }}">
                 All Statuses <span>{{ $statusCounts->sum('projects_count') }}</span>
@@ -18,6 +20,7 @@
             @endforeach
         </nav>
     @endif
+    @can('projects.view')
     <section class="content-card table-wrap">
         <table>
             <thead>
@@ -35,28 +38,32 @@
                     <tr onclick="window.location='{{ route('project.show', $project) }}'" style="cursor: pointer;">
                         <td><strong>{{ $project->project_number }}</strong></td>
                         <td>
-                            @if ($project->customer)
+                            @if ($project->customer && Auth::user()->canAccess('parties.view'))
                                 <a href="{{ route('party.show', $project->customer) }}">{{ $project->customer->name }}</a>
                             @else
                                 —
                             @endif
                         </td>
                         <td>
-                            @if ($project->bom)
-                                <a href="{{ route('bom.show', $project->bom) }}">{{ $project->bom_number }}</a>
+                            @if ($project->bom && Auth::user()->canAccess('boms.view'))
+                                <a href="{{ route('bom.show', $project->bom) }}">{{ $project->bom->bom_number }}</a>
                             @else
-                                {{ $project->bom_number }}
+                                —
                             @endif
                         </td>
                         <td>{{ $project->order_qty }}</td>
                         <td>{{ $project->status }}</td>
                         <td class="table-actions">
-                            <a class="warningbtn" href="{{ route('project.edit', $project) }}">Edit</a>
-                            <form action="{{ route('project.destroy', $project) }}" method="POST">
-                                @csrf
-                                @method('DELETE')
-                                <button class="dangerbtn" type="submit">Delete</button>
-                            </form>
+                            @can('projects.edit')
+                                <a class="warningbtn" href="{{ route('project.edit', $project) }}">Edit</a>
+                            @endcan
+                            @can('projects.delete')
+                                <form action="{{ route('project.destroy', $project) }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="dangerbtn" type="submit">Delete</button>
+                                </form>
+                            @endcan
                         </td>
                     </tr>
                 @empty
@@ -65,4 +72,5 @@
             </tbody>
         </table>
     </section>
+    @endcan
 </x-Layout>

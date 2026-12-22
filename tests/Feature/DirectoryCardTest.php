@@ -40,7 +40,21 @@ test('groups categories and parties use responsive directory cards', function ()
         ->assertSee('Hydraulic Suppliers')
         ->assertSee('All Groups')
         ->assertSee('Supplier')
-        ->assertSee(route('partyGroup.show', $partyGroup));
+        ->assertSee(route('partyGroup.show', $partyGroup))
+        ->assertDontSee(route('partyGroup.create'), false);
+
+    $this->get(route('partyGroup.show', $partyGroup))
+        ->assertOk()
+        ->assertSee(route('addParty', ['partyGroup' => $partyGroup->id]), false)
+        ->assertSee('Add Party')
+        ->assertSee('Example Customer')
+        ->assertSee('Email');
+    $this->get(route('addParty', ['partyGroup' => $partyGroup->id]))
+        ->assertOk()
+        ->assertSee('Add Party');
+    $this->get(route('partyGroup.show', $supplierGroup))
+        ->assertOk()
+        ->assertSee('No parties in this group yet.');
 
     $this->get(route('partyGroup.index', ['type' => 'Supplier']))
         ->assertOk()
@@ -52,5 +66,12 @@ test('groups categories and parties use responsive directory cards', function ()
         ->assertSee('directory-card-grid')
         ->assertSee('Example Customer')
         ->assertSee('customer@example.test')
+        ->assertSee(route('partyGroup.show', $partyGroup))
         ->assertSee(route('party.show', $party));
+
+    $this->get(route('party.edit', $party))
+        ->assertOk()
+        ->assertSee('<select name="party_group_id"', false)
+        ->assertSee('Customers (Customer)')
+        ->assertSee('value="'.$partyGroup->id.'" selected', false);
 });

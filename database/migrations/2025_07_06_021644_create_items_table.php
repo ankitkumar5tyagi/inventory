@@ -20,12 +20,12 @@ return new class extends Migration
             $table->foreignId('group_id')->constrained()->restrictOnDelete();
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
-            $table->decimal('opening',8, 2)->default(0);
+            $table->decimal('opening', 8, 2)->default(0);
             $table->decimal('opening_price', 8, 2)->default(0);
-            $table->decimal('reorder_level',8, 2)->default(0);
+            $table->decimal('reorder_level', 8, 2)->default(0);
             $table->string('godown_id')->constrained()->restrictOnDelete();
             $table->string('location')->nullable();
-            $table->boolean('status')->default(TRUE);
+            $table->boolean('status')->default(true);
             $table->timestamps();
         });
     }

@@ -24,9 +24,10 @@
             <div class="inputdiv">
                 <label for="bom_number">BOM Number</label>
                 <div class="select-with-action">
+                    {{-- Submit the editable BOM number; the controller stores its stable ID. --}}
                     <select id="bom_number" name="bom_number" required>
                         @foreach ($boms as $bom)
-                            <option value="{{ $bom->bom_number }}" {{ old('bom_number', $bomItem->bom_number) == $bom->bom_number ? 'selected' : '' }}>{{ $bom->bom_number }} — {{ $bom->fg_name }}</option>
+                            <option value="{{ $bom->bom_number }}" {{ old('bom_number', $bomItem->bom->bom_number) == $bom->bom_number ? 'selected' : '' }}>{{ $bom->bom_number }} — {{ $bom->fg_name }}</option>
                         @endforeach
                     </select>
                     <x-quick-add-button entity="bom" target="bom_number" label="BOM" />

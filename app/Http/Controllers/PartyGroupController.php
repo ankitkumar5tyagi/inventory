@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\partyGroup;
 use Illuminate\Http\Request;
 
+/** Manages party groups and their customer/supplier classifications. */
 class PartyGroupController extends Controller
 {
     private const PARTY_TYPES = [
@@ -30,7 +31,7 @@ class PartyGroupController extends Controller
         $selectedType = (string) $request->query('type', 'all');
         $availableTypes = $groupTypes->map(fn ($groupType) => $groupType->type ?? 'unclassified');
 
-        if ($selectedType !== 'all' && !$availableTypes->containsStrict($selectedType)) {
+        if ($selectedType !== 'all' && ! $availableTypes->containsStrict($selectedType)) {
             $selectedType = 'all';
         }
 
@@ -83,6 +84,7 @@ class PartyGroupController extends Controller
     public function show(partyGroup $partyGroup)
     {
         $partyGroup->load('party.partyGroup');
+
         return view('partyGroup.show', compact('partyGroup'));
     }
 
@@ -107,6 +109,7 @@ class PartyGroupController extends Controller
             'type' => ['required', 'string', \Illuminate\Validation\Rule::in(self::PARTY_TYPES)],
         ]);
         $partyGroup->update($fields);
+
         return redirect()->route('partyGroup.index');
     }
 
@@ -116,6 +119,7 @@ class PartyGroupController extends Controller
     public function destroy(partyGroup $partyGroup)
     {
         $partyGroup->delete();
+
         return redirect()->route('partyGroup.index');
     }
 }

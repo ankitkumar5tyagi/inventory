@@ -7,11 +7,16 @@ use App\Models\BomItem;
 use App\Models\Item;
 use Illuminate\Http\Request;
 
+/** Manages BOM component lines and resolves form BOM numbers to database IDs. */
 class BomItemController extends Controller
 {
     public function index()
     {
-        $bomItems = BomItem::with(['item', 'bom'])->orderBy('bom_number')->get();
+        $bomItems = BomItem::with(['item', 'bom'])
+            ->join('boms', 'bom_items.bom_id', '=', 'boms.id')
+            ->select('bom_items.*')
+            ->orderBy('boms.bom_number')
+            ->get();
 
         return view('bomItem.index', compact('bomItems'));
     }
@@ -36,9 +41,13 @@ class BomItemController extends Controller
             'bom_number' => ['required', 'string', 'exists:boms,bom_number'],
         ]);
 
+        $bom = Bom::where('bom_number', $fields['bom_number'])->firstOrFail();
+        unset($fields['bom_number']);
+        $fields['bom_id'] = $bom->id;
+
         BomItem::create($fields);
 
-        return redirect()->route('bom.show', $fields['bom_number'])->with('success', 'BOM item added successfully.');
+        return redirect()->route('bom.show', $bom)->with('success', 'BOM item added successfully.');
     }
 
     public function edit(BomItem $bomItem)
@@ -57,16 +66,20 @@ class BomItemController extends Controller
             'bom_number' => ['required', 'string', 'exists:boms,bom_number'],
         ]);
 
+        $bom = Bom::where('bom_number', $fields['bom_number'])->firstOrFail();
+        unset($fields['bom_number']);
+        $fields['bom_id'] = $bom->id;
+
         $bomItem->update($fields);
 
-        return redirect()->route('bom.show', $fields['bom_number'])->with('success', 'BOM item updated successfully.');
+        return redirect()->route('bom.show', $bom)->with('success', 'BOM item updated successfully.');
     }
 
     public function destroy(BomItem $bomItem)
     {
-        $bomNumber = $bomItem->bom_number;
+        $bom = $bomItem->bom;
         $bomItem->delete();
 
-        return redirect()->route('bom.show', $bomNumber)->with('success', 'BOM item deleted successfully.');
+        return redirect()->route('bom.show', $bom)->with('success', 'BOM item deleted successfully.');
     }
 }

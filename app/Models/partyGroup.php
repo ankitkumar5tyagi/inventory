@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** A typed group that classifies related parties. */
 class partyGroup extends Model
 {
     /** @use HasFactory<\Database\Factories\PartyGroupFactory> */
@@ -14,8 +15,9 @@ class partyGroup extends Model
         'name',
         'type',
     ];
-    
-    public function party(){
+
+    public function party()
+    {
         return $this->hasMany(Party::class);
     }
 }

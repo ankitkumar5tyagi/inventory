@@ -127,7 +127,7 @@
                 <select name="main_supplier_id" id="main_supplier_id" @error('main_supplier_id') style="border-color: red;"@enderror>
                     <option value="">Select a supplier (optional)</option>
                     @foreach ($mainSuppliers as $supplier)
-                        <option value="{{ $supplier->id }}" {{ old('main_supplier_id') == $supplier->id ? 'selected' : '' }}>{{ $supplier->name }}</option>
+                        <option value="{{ $supplier->id }}" {{ old('main_supplier_id') == $supplier->id ? 'selected' : '' }}>{{ $supplier->name }} — {{ $supplier->partyGroup->name }}</option>
                     @endforeach
                 </select>
                 <x-quick-add-button entity="supplier" target="main_supplier_id" label="Supplier" />

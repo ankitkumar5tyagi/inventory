@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\ProjectGroup;
 use App\Models\Uom;
 use App\Models\User;
+use App\Models\Voucher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -23,6 +24,7 @@ test('bom, project group, and project records can be created and linked', functi
         'fg_name' => 'Finished Unit',
         'fg_model' => 'Model A',
     ]);
+    $bomId = $bom->id;
     $projectGroup = ProjectGroup::create(['name' => 'Group A', 'description' => 'First group']);
     $category = Category::create(['name' => 'Fasteners']);
     $uom = Uom::create(['name' => 'Piece', 'description' => 'Individual piece']);
@@ -37,11 +39,17 @@ test('bom, project group, and project records can be created and linked', functi
         'godown_id' => (string) $godown->id,
         'status' => true,
     ]);
-    $bomItem = BomItem::create([
-        'item_id' => $item->id,
-        'bom_number' => $bom->bom_number,
-        'consumption_per_unit' => 4,
-    ]);
+    $supplierGroup = PartyGroup::create(['name' => 'Suppliers', 'type' => 'Supplier']);
+    $supplier = $supplierGroup->party()->create(['name' => 'Parts Supplier']);
+    $item->update(['main_supplier_id' => $supplier->id]);
+    $this->actingAs($user)
+        ->post(route('bomItem.store'), [
+            'item_id' => $item->id,
+            'bom_number' => $bom->bom_number,
+            'consumption_per_unit' => 4,
+        ])
+        ->assertRedirect(route('bom.show', $bom));
+    $bomItem = BomItem::firstOrFail();
 
     $this->actingAs($user)
         ->get(route('bom.show', $bom))
@@ -54,10 +62,25 @@ test('bom, project group, and project records can be created and linked', functi
         ->get(route('project.index', ['view' => 'groups']))
         ->assertOk()
         ->assertSee('Group A');
-    $this->actingAs($user)->get(route('category.show', $category))->assertOk()->assertSee(route('item.show', $item));
-    $this->actingAs($user)->get(route('group.show', $group))->assertOk()->assertSee(route('category.show', $category));
-    $this->actingAs($user)->get(route('godown.show', $godown))->assertOk()->assertSee(route('item.show', $item));
-    $this->actingAs($user)->get(route('uom.show', $uom))->assertOk()->assertSee(route('item.show', $item));
+    $this->actingAs($user)->get(route('category.show', $category))
+        ->assertOk()
+        ->assertSee(route('item.show', $item))
+        ->assertSee(route('uom.show', $uom))
+        ->assertSee(route('group.show', $group));
+    $this->actingAs($user)->get(route('group.show', $group))
+        ->assertOk()
+        ->assertSee(route('category.show', $category))
+        ->assertSee(route('uom.show', $uom));
+    $this->actingAs($user)->get(route('godown.show', $godown))
+        ->assertOk()
+        ->assertSee(route('item.show', $item))
+        ->assertSee(route('category.show', $category))
+        ->assertSee(route('uom.show', $uom));
+    $this->actingAs($user)->get(route('uom.show', $uom))
+        ->assertOk()
+        ->assertSee(route('item.show', $item))
+        ->assertSee(route('category.show', $category))
+        ->assertSee(route('group.show', $group));
 
     $response = $this->actingAs($user)->post(route('project.store'), [
         'project_number' => 'PRJ-100',
@@ -71,10 +94,21 @@ test('bom, project group, and project records can be created and linked', functi
     ]);
 
     $response->assertRedirect(route('project.index'));
+    $project = Project::where('project_number', 'PRJ-100')->firstOrFail();
+    $voucher = Voucher::create(['name' => 'Project Issue', 'type' => 'Outbound']);
+    $entry = $user->voucherEntry()->create([
+        'voucher_id' => $voucher->id,
+        'date' => '2026-12-10',
+        'voucher_no' => 'PRJ-ISSUE-100',
+        'party_id' => $customer->id,
+        'project_id' => $project->id,
+    ]);
+    $projectId = $project->id;
     $this->assertDatabaseHas('projects', [
+        'id' => $projectId,
         'project_number' => 'PRJ-100',
         'customer_id' => $customer->id,
-        'bom_number' => $bom->bom_number,
+        'bom_id' => $bomId,
         'status' => 'Running',
     ]);
     $this->actingAs($user)
@@ -84,20 +118,29 @@ test('bom, project group, and project records can be created and linked', functi
         ->assertSee('PRJ-100');
 
     $this->actingAs($user)
-        ->get(route('project.show', 'PRJ-100'))
+        ->get(route('project.show', $project))
         ->assertOk()
         ->assertSee('Required for Order')
-        ->assertSee('100.0000');
+        ->assertSee('100.0000')
+        ->assertSee(route('item.show', $item))
+        ->assertSee(route('voucherEntry.show', $entry));
     $this->actingAs($user)
         ->get(route('party.show', $customer))
         ->assertOk()
-        ->assertSee(route('project.show', 'PRJ-100'));
+        ->assertSee(route('project.show', $project))
+        ->assertSee(route('bom.show', $bom))
+        ->assertSee(route('projectGroup.show', $projectGroup));
+    $this->actingAs($user)
+        ->get(route('party.show', $supplier))
+        ->assertOk()
+        ->assertSee('Items supplied by this party')
+        ->assertSee(route('item.show', $item));
     $this->actingAs($user)
         ->get(route('projectGroup.show', $projectGroup))
         ->assertOk()
-        ->assertSee(route('project.show', 'PRJ-100'))
-        ->assertSee(route('project.edit', 'PRJ-100'))
-        ->assertSee(route('project.destroy', 'PRJ-100'));
+        ->assertSee(route('project.show', $project))
+        ->assertSee(route('project.edit', $project))
+        ->assertSee(route('project.destroy', $project));
 
     $this->actingAs($user)
         ->put(route('bom.update', $bom), [
@@ -105,24 +148,29 @@ test('bom, project group, and project records can be created and linked', functi
             'fg_name' => 'Finished Unit',
             'fg_model' => 'Model A',
         ])
-        ->assertRedirect(route('bom.show', 'BOM-101'));
+        ->assertRedirect(route('bom.show', $bom));
 
-    $this->assertDatabaseHas('bom_items', [
-        'id' => $bomItem->id,
+    $this->assertDatabaseHas('boms', [
+        'id' => $bomId,
         'bom_number' => 'BOM-101',
     ]);
+    $this->assertDatabaseHas('bom_items', [
+        'id' => $bomItem->id,
+        'bom_id' => $bomId,
+    ]);
     $this->assertDatabaseHas('projects', [
+        'id' => $projectId,
         'project_number' => 'PRJ-100',
-        'bom_number' => 'BOM-101',
+        'bom_id' => $bomId,
     ]);
 
     $this->actingAs($user)
-        ->get(route('project.edit', 'PRJ-100'))
+        ->get(route('project.edit', $project))
         ->assertOk()
         ->assertSee('PRJ-100');
 
     $this->actingAs($user)
-        ->put(route('project.update', 'PRJ-100'), [
+        ->put(route('project.update', $project), [
             'project_number' => 'PRJ-101',
             'customer_id' => $customer->id,
             'bom_number' => 'BOM-101',
@@ -132,13 +180,14 @@ test('bom, project group, and project records can be created and linked', functi
             'closed_date' => '2026-12-20',
             'status' => 'Closed',
         ])
-        ->assertRedirect(route('project.show', 'PRJ-101'));
+        ->assertRedirect(route('project.show', $project));
 
     $this->assertDatabaseHas('projects', [
+        'id' => $projectId,
         'project_number' => 'PRJ-101',
         'status' => 'Closed',
     ]);
-    expect(Project::findOrFail('PRJ-101')->closed_date->toDateString())->toBe('2026-12-20');
+    expect(Project::findOrFail($projectId)->closed_date->toDateString())->toBe('2026-12-20');
 });
 
 test('project creation rejects parties that are not classified as customers', function () {
@@ -191,7 +240,7 @@ test('project group details filter projects by their current statuses', function
     Project::create([
         'project_number' => 'PRJ-RUNNING',
         'customer_id' => $customer->id,
-        'bom_number' => $bom->bom_number,
+        'bom_id' => $bom->id,
         'project_group_id' => $projectGroup->id,
         'order_qty' => 1,
         'status' => 'Running',
@@ -199,7 +248,7 @@ test('project group details filter projects by their current statuses', function
     Project::create([
         'project_number' => 'PRJ-NEW',
         'customer_id' => $customer->id,
-        'bom_number' => $bom->bom_number,
+        'bom_id' => $bom->id,
         'project_group_id' => $projectGroup->id,
         'order_qty' => 1,
         'status' => 'Not Started',
@@ -230,7 +279,7 @@ test('projects page shows all groups and all recorded projects without group fil
     Project::create([
         'project_number' => 'PRJ-ASSEMBLY',
         'customer_id' => $customer->id,
-        'bom_number' => $bom->bom_number,
+        'bom_id' => $bom->id,
         'project_group_id' => $firstGroup->id,
         'order_qty' => 10,
         'status' => 'Running',
@@ -238,7 +287,7 @@ test('projects page shows all groups and all recorded projects without group fil
     Project::create([
         'project_number' => 'PRJ-PACKAGING',
         'customer_id' => $customer->id,
-        'bom_number' => $bom->bom_number,
+        'bom_id' => $bom->id,
         'project_group_id' => $secondGroup->id,
         'order_qty' => 5,
         'status' => 'Not Started',

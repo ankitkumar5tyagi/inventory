@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** An item group used for inventory classification. */
 class Group extends Model
 {
     /** @use HasFactory<\Database\Factories\GroupFactory> */
@@ -12,10 +13,11 @@ class Group extends Model
 
     protected $fillable = [
         'name',
-        'description'
+        'description',
     ];
 
-    public function item () {
+    public function item()
+    {
         return $this->hasMany(Item::class);
     }
 }

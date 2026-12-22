@@ -8,10 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('party_groups', function (Blueprint $table) {
-            $table->string('type')->nullable();
-        });
-
         Schema::table('items', function (Blueprint $table) {
             $table->decimal('sales_price', 10, 2)->nullable();
             $table->date('physical_stock_verified_on')->nullable();
@@ -33,8 +29,5 @@ return new class extends Migration
             ]);
         });
 
-        Schema::table('party_groups', function (Blueprint $table) {
-            $table->dropColumn('type');
-        });
     }
 };

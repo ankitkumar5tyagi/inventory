@@ -35,6 +35,9 @@ test('compact item and voucher item rows open complete detail pages', function (
 
     $partyGroup = PartyGroup::create(['name' => 'Customers', 'type' => 'Customer']);
     $party = $partyGroup->party()->create(['name' => 'Detail Customer']);
+    $supplierGroup = PartyGroup::create(['name' => 'Suppliers', 'type' => 'Supplier']);
+    $supplier = $supplierGroup->party()->create(['name' => 'Detail Supplier']);
+    $item->update(['main_supplier_id' => $supplier->id]);
     $voucher = Voucher::create(['name' => 'Purchase', 'type' => 'Inbound']);
     $entry = $user->voucherEntry()->create([
         'voucher_id' => $voucher->id,
@@ -61,7 +64,12 @@ test('compact item and voucher item rows open complete detail pages', function (
         ->assertOk()
         ->assertSee('Complete item description')
         ->assertSee('Opening Quantity')
-        ->assertSee('Rack A');
+        ->assertSee('Rack A')
+        ->assertSee(route('category.show', $category))
+        ->assertSee(route('uom.show', $uom))
+        ->assertSee(route('group.show', $group))
+        ->assertSee(route('godown.show', $godown))
+        ->assertSee(route('party.show', $supplier));
 
     $this->get(route('voucherItem.index'))
         ->assertOk()

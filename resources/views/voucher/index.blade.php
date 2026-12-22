@@ -4,7 +4,9 @@
             <h1>Vouchers</h1>
             <p>Browse voucher types and all recorded voucher entries</p>
         </div>
-        <a class="btn" href="{{ route('voucher.create') }}">Add New Voucher</a>
+        @can('voucher_types.create')
+            <a class="btn" href="{{ route('voucher.create') }}">Add New Voucher</a>
+        @endcan
     </div>
 
     @if ($vouchers->isEmpty())
@@ -28,49 +30,67 @@
                         </span>
                         <span class="voucher-card-copy">
                             <strong>{{ $voucher->name }}</strong>
-                            <small>{{ $voucher->type }} · {{ $voucher->voucher_entry_count }} {{ \Illuminate\Support\Str::plural('entry', $voucher->voucher_entry_count) }}</small>
+                            <small>{{ $voucher->type }}@can('voucher_entries.view') · {{ $voucher->voucher_entry_count }} {{ \Illuminate\Support\Str::plural('entry', $voucher->voucher_entry_count) }}@endcan</small>
                         </span>
                         <svg class="voucher-card-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
                     </a>
                     <div class="voucher-card-actions">
-                        <a class="warningbtn" href="{{ route('voucher.edit', $voucher) }}">Edit</a>
-                        <form action="{{ route('voucher.destroy', $voucher) }}" method="POST">
-                            @csrf
-                            @method('DELETE')
-                            <button class="dangerbtn" type="submit" onclick="return confirm('Delete this voucher type?')">Delete</button>
-                        </form>
+                        @can('voucher_types.edit')
+                            <a class="warningbtn" href="{{ route('voucher.edit', $voucher) }}">Edit</a>
+                        @endcan
+                        @can('voucher_types.delete')
+                            <form action="{{ route('voucher.destroy', $voucher) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <button class="dangerbtn" type="submit" onclick="return confirm('Delete this voucher type?')">Delete</button>
+                            </form>
+                        @endcan
                     </div>
                 </article>
             @endforeach
         </section>
     @endif
 
-    <div class="table-toolbar">
-        <h2>Recorded Vouchers</h2>
-        <span>{{ $voucherEntries->count() }} {{ \Illuminate\Support\Str::plural('entry', $voucherEntries->count()) }}</span>
-    </div>
-    <section class="content-card table-wrap" aria-label="Recorded vouchers">
-        <table>
-            <thead>
-                <tr>
-                    <th>Voucher No</th>
-                    <th>Voucher Type</th>
-                    <th>Party</th>
-                    <th>Date</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($voucherEntries as $voucherEntry)
-                    <tr onclick="window.location='{{ route('voucherEntry.show', $voucherEntry) }}'" style="cursor: pointer;">
-                        <td><strong>{{ $voucherEntry->voucher_no }}</strong></td>
-                        <td>{{ $voucherEntry->voucher->name ?? '—' }}</td>
-                        <td>{{ $voucherEntry->party->name ?? '—' }}</td>
-                        <td>{{ $voucherEntry->date }}</td>
+    @can('voucher_entries.view')
+        <div class="table-toolbar">
+            <h2>Recorded Vouchers</h2>
+            <span>{{ $voucherEntries->count() }} {{ \Illuminate\Support\Str::plural('entry', $voucherEntries->count()) }}</span>
+        </div>
+        <section class="content-card table-wrap" aria-label="Recorded vouchers">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Voucher No</th>
+                        <th>Voucher Type</th>
+                        <th>Party</th>
+                        <th>Date</th>
                     </tr>
-                @empty
-                    <tr><td colspan="4">No voucher entries have been recorded yet.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+                </thead>
+                <tbody>
+                    @forelse ($voucherEntries as $voucherEntry)
+                        <tr onclick="window.location='{{ route('voucherEntry.show', $voucherEntry) }}'" style="cursor: pointer;">
+                            <td><strong>{{ $voucherEntry->voucher_no }}</strong></td>
+                            <td>
+                                @if (Auth::user()->canAccess('voucher_types.view') && $voucherEntry->voucher)
+                                    <a href="{{ route('voucher.show', $voucherEntry->voucher) }}">{{ $voucherEntry->voucher->name }}</a>
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td>
+                                @if (Auth::user()->canAccess('parties.view') && $voucherEntry->party)
+                                    <a href="{{ route('party.show', $voucherEntry->party) }}">{{ $voucherEntry->party->name }}</a>
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td>{{ $voucherEntry->date }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4">No voucher entries have been recorded yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+    @endcan
 </x-Layout>

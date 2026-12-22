@@ -4,7 +4,6 @@
             <h1>Parties</h1>
             <p>Browse customers, suppliers, and other party groups</p>
         </div>
-        <a class="btn" href="{{ route('partyGroup.create') }}">Add New Party Group</a>
     </div>
 
     @if ($partyGroups->isEmpty())
@@ -44,12 +43,16 @@
                         <svg class="directory-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                     </a>
                     <div class="directory-card-actions">
-                        <a class="warningbtn" href="{{ route('partyGroup.edit', $partyGroup) }}">Edit</a>
-                        <form action="{{ route('partyGroup.destroy', $partyGroup) }}" method="POST">
-                            @csrf
-                            @method('DELETE')
-                            <button class="dangerbtn" type="submit">Delete</button>
-                        </form>
+                        @can('party_groups.edit')
+                            <a class="warningbtn" href="{{ route('partyGroup.edit', $partyGroup) }}">Edit</a>
+                        @endcan
+                        @can('party_groups.delete')
+                            <form action="{{ route('partyGroup.destroy', $partyGroup) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <button class="dangerbtn" type="submit">Delete</button>
+                            </form>
+                        @endcan
                     </div>
                 </article>
             @endforeach

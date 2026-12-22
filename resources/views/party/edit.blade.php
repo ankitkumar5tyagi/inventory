@@ -8,7 +8,12 @@
 
         <div class="inputdiv">
             <label for="party_group_id" class="block text-sm font-medium text-gray-700">Party Group: </label>
-            <input type="text" value="{{ $party->party_group_id }}" name="party_group_id" id="party_group_id" @error('party_group_id') style="border-color: red;"@enderror>
+            <select name="party_group_id" id="party_group_id" @error('party_group_id') style="border-color: red;"@enderror>
+                <option value="">Select Group</option>
+                @foreach ($partyGroups as $partyGroup)
+                    <option value="{{ $partyGroup->id }}" @selected(old('party_group_id', $party->party_group_id) == $partyGroup->id)>{{ $partyGroup->name }} ({{ $partyGroup->type ?? 'Unclassified' }})</option>
+                @endforeach
+            </select>
             @error('party_group_id')
                 <span class="text-red-600">{{$message}}</span>
             @enderror

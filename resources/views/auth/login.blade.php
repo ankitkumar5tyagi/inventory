@@ -27,7 +27,11 @@
                 @session('error')<p class="text-red-600">{{ session('error') }}</p>@endsession
                 <button class="btn" type="submit">Sign in</button>
             </form>
-            <p class="auth-switch">New to Inventory Manager? <a href="{{ route('register') }}">Create account</a></p>
+            @if ($registrationOpen)
+                <p class="auth-switch">New to Inventory Manager? <a href="{{ route('register') }}">Create account</a></p>
+            @else
+                <p class="auth-switch">Ask your administrator to create an account for you.</p>
+            @endif
         </section>
     </div>
 </x-Layout>

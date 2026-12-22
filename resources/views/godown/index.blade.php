@@ -1,7 +1,9 @@
 <x-Layout title="Godowns">
     <div class="page-header">
         <div><h1>Godowns</h1><p>Select a godown to view its details and stored items.</p></div>
-        <a class="btn" href="{{ route('godown.create') }}">Add Godown</a>
+        @can('godowns.create')
+            <a class="btn" href="{{ route('godown.create') }}">Add Godown</a>
+        @endcan
     </div>
     <section class="content-card table-wrap">
         <table>
@@ -12,12 +14,16 @@
                         <td><strong>{{ $godown->name }}</strong></td>
                         <td>{{ $godown->description }}</td>
                         <td class="table-actions">
-                            <a class="warningbtn" href="{{ route('godown.edit', $godown) }}">Edit</a>
-                            <form action="{{ route('godown.destroy', $godown) }}" method="POST">
-                                @csrf
-                                @method('DELETE')
-                                <button class="dangerbtn" type="submit">Delete</button>
-                            </form>
+                            @can('godowns.edit')
+                                <a class="warningbtn" href="{{ route('godown.edit', $godown) }}">Edit</a>
+                            @endcan
+                            @can('godowns.delete')
+                                <form action="{{ route('godown.destroy', $godown) }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="dangerbtn" type="submit">Delete</button>
+                                </form>
+                            @endcan
                         </td>
                     </tr>
                 @empty

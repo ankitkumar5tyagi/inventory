@@ -12,16 +12,20 @@ use App\Models\PartyGroup;
 use App\Models\ProjectGroup;
 use App\Models\Uom;
 use App\Models\Voucher;
-use App\Models\VoucherEntry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
+/** Provides form metadata and save endpoints for inline record creation. */
 class QuickCreateController extends Controller
 {
     private const PARTY_TYPES = ['Customer', 'Supplier', 'Job Worker', 'Employee', 'Internal Department', 'Other'];
 
     public function config(Request $request, string $entity)
     {
+        $permissions = config('access.quick_create');
+        abort_unless(isset($permissions[$entity]), 404);
+        abort_unless($request->user()->canAccess($permissions[$entity]), 403);
+
         $config = match ($entity) {
             'category' => $this->configFor('Category', route('category.store'), [
                 $this->text('name', 'Name', true),
@@ -51,6 +55,7 @@ class QuickCreateController extends Controller
                 $this->text('name', 'Name', true),
                 ['name' => 'description', 'label' => 'Description', 'type' => 'textarea'],
             ]),
+            'project' => $this->projectConfig(),
             'voucher' => $this->configFor('Voucher Type', route('voucher.store'), [
                 $this->text('name', 'Name', true),
                 $this->select('type', 'Voucher Type', ['Inbound', 'Outbound'], true),
@@ -59,6 +64,17 @@ class QuickCreateController extends Controller
             'voucher_entry' => $this->voucherEntryConfig(),
             default => abort(404),
         };
+
+        foreach ($config['fields'] as &$field) {
+            if (! isset($field['quickCreate'])) {
+                continue;
+            }
+
+            $permission = $permissions[$field['quickCreate']] ?? null;
+            if (! $permission || ! $request->user()->canAccess($permission)) {
+                unset($field['quickCreate'], $field['quickCreateDefaultType']);
+            }
+        }
 
         return response()->json($config);
     }
@@ -99,7 +115,10 @@ class QuickCreateController extends Controller
             ->when($partyType, fn ($query) => $query->where('type', $partyType))
             ->orderBy('name')
             ->get()
-            ->map(fn (PartyGroup $group) => ['value' => $group->id, 'label' => $group->name])
+            ->map(fn (PartyGroup $group) => [
+                'value' => $group->id,
+                'label' => "{$group->name} — {$group->type}",
+            ])
             ->all();
 
         $groupField = $this->select('party_group_id', 'Party Group', $partyGroups, true);
@@ -148,6 +167,64 @@ class QuickCreateController extends Controller
         ]);
     }
 
+    private function projectConfig(): array
+    {
+        $customerField = $this->select(
+            'customer_id',
+            'Customer',
+            Party::query()
+                ->with('partyGroup')
+                ->whereHas('partyGroup', fn ($query) => $query->where('type', 'Customer'))
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Party $party) => [
+                    'value' => $party->id,
+                    'label' => "{$party->name} — {$party->partyGroup->name}",
+                ])
+                ->all(),
+            true
+        );
+        $customerField['quickCreate'] = 'customer';
+
+        $bomField = $this->select(
+            'bom_number',
+            'BOM',
+            Bom::query()
+                ->orderBy('bom_number')
+                ->get()
+                ->map(fn (Bom $bom) => [
+                    'value' => $bom->bom_number,
+                    'label' => "{$bom->bom_number} — {$bom->fg_name}",
+                ])
+                ->all(),
+            true
+        );
+        $bomField['quickCreate'] = 'bom';
+
+        $projectGroupField = $this->select(
+            'project_group_id',
+            'Project Group',
+            ProjectGroup::query()
+                ->orderBy('name')
+                ->get()
+                ->map(fn (ProjectGroup $group) => ['value' => $group->id, 'label' => $group->name])
+                ->all(),
+            true
+        );
+        $projectGroupField['quickCreate'] = 'project_group';
+
+        return $this->configFor('Project', route('project.store'), [
+            $this->text('project_number', 'Project Number', true, 64),
+            $customerField,
+            $bomField,
+            $projectGroupField,
+            $this->text('order_qty', 'Order Qty', true, null, 'number', null, ['min' => '0.01', 'step' => '0.01']),
+            $this->text('start_date', 'Start Date', false, null, 'date'),
+            $this->text('closed_date', 'Closed Date', false, null, 'date'),
+            $this->select('status', 'Status', ['Not Started', 'Running', 'Closed', 'Hold', 'Cancelled'], true),
+        ]);
+    }
+
     private function voucherEntryConfig(): array
     {
         $voucherField = $this->select(
@@ -160,7 +237,12 @@ class QuickCreateController extends Controller
         );
         $voucherField['quickCreate'] = 'voucher';
 
-        $partyField = $this->select('party_id', 'Party', $this->options(Party::query()->orderBy('name')->get()), true);
+        $partyField = $this->select(
+            'party_id',
+            'Party',
+            $this->options(Party::query()->with('partyGroup')->orderBy('name')->get()),
+            true
+        );
         $partyField['quickCreate'] = 'party';
 
         $items = Item::with('uom')->orderBy('name')->get();
@@ -213,6 +295,13 @@ class QuickCreateController extends Controller
 
     private function select(string $name, string $label, array $options, bool $required = false): array
     {
+        $options = array_map(
+            fn ($option) => is_array($option)
+                ? $option
+                : ['value' => $option, 'label' => $option],
+            $options
+        );
+
         return [
             'name' => $name,
             'label' => $label,
@@ -228,6 +317,8 @@ class QuickCreateController extends Controller
             $label = $record->name;
             if ($record instanceof Item) {
                 $label = "{$record->code} — {$record->name}";
+            } elseif ($record instanceof Party) {
+                $label = "{$record->name} — {$record->partyGroup->name}";
             }
 
             return ['value' => $record->id, 'label' => $label];

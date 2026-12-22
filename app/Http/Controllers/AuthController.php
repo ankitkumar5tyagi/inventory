@@ -5,46 +5,72 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+/** Handles registration, login, logout, and profile updates. */
 class AuthController extends Controller
 {
-    public function showRegisterForm(){
-        return view("auth.register");
+    public function showRegisterForm()
+    {
+        abort_if(User::query()->exists(), 404);
+
+        return view('auth.register');
     }
 
-    public function register (Request $request) {
-       $field = $request->validate([
-            'name' => 'required|max:20',
-            'email' => 'required|email|unique:users',
-            'password' => 'required|confirmed'
+    public function register(Request $request)
+    {
+        abort_if(User::query()->exists(), 404);
+
+        $field = $request->validate([
+            'name' => ['required', 'string', 'max:20'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')],
+            'password' => ['required', 'confirmed', 'min:8'],
         ]);
-        $user = User::create($field);
+        $user = DB::transaction(function () use ($field) {
+            abort_if(User::query()->lockForUpdate()->first(), 404);
+
+            return User::create($field + [
+                'is_admin' => true,
+                'is_active' => true,
+                'permissions' => [],
+            ]);
+        }, 3);
         Auth::login($user);
-        return redirect("/");
+
+        return redirect()->intended($user->landingUrl());
     }
 
-    public function showLoginForm() {
-        return view("auth.login");
+    public function showLoginForm()
+    {
+        $registrationOpen = ! \Illuminate\Support\Facades\Schema::hasTable('users') || ! User::query()->exists();
+
+        return view('auth.login', compact('registrationOpen'));
     }
 
-    public function login(Request $request) {
+    public function login(Request $request)
+    {
         $credentials = $request->validate([
             'email' => 'required|email',
-            'password' => 'required'
+            'password' => 'required',
         ]);
+        $credentials['is_active'] = true;
         $remember = $request->has('remember');
-        if(Auth::attempt($credentials, $remember)) {
+        if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
+
             return redirect()->intended('/');
         }
+
         return back()->with('error', 'Invalid email or password');
     }
 
-    public function logout(Request $request){
-        Auth::logout($request);
+    public function logout(Request $request)
+    {
+        Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerate();
+
         return redirect('/');
     }
 
@@ -66,7 +92,7 @@ class AuthController extends Controller
         $user->name = $validated['name'];
         $user->email = $validated['email'];
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $user->password = $validated['password'];
         }
 

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Uom;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
+/** Manages units of measure used by inventory items. */
 class UomController extends Controller
 {
     /**
@@ -14,6 +14,7 @@ class UomController extends Controller
     public function index()
     {
         $uoms = Uom::all();
+
         return view('uom.index', compact('uoms'));
     }
 
@@ -32,7 +33,7 @@ class UomController extends Controller
     {
         $field = $request->validate([
             'name' => 'required',
-            'description' => 'required'
+            'description' => 'required',
         ]);
         $uom = Uom::create($field);
 
@@ -71,9 +72,10 @@ class UomController extends Controller
     {
         $field = $request->validate([
             'name' => 'required',
-            'description' => 'required'
+            'description' => 'required',
         ]);
         $uom->update($field);
+
         return redirect()->route('uom.index');
     }
 
@@ -83,6 +85,7 @@ class UomController extends Controller
     public function destroy(Uom $uom)
     {
         $uom->delete();
+
         return redirect()->route('uom.index');
     }
 }

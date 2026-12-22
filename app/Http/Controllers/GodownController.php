@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Godown;
 use Illuminate\Http\Request;
 
+/** Manages warehouse records and their inventory items. */
 class GodownController extends Controller
 {
     /**
@@ -13,6 +14,7 @@ class GodownController extends Controller
     public function index()
     {
         $godowns = Godown::all();
+
         return view('godown.index', compact('godowns'));
     }
 
@@ -31,7 +33,7 @@ class GodownController extends Controller
     {
         $fields = $request->validate([
             'name' => 'required',
-            'description' => 'required'
+            'description' => 'required',
         ]);
         $godown = Godown::create($fields);
 
@@ -70,9 +72,10 @@ class GodownController extends Controller
     {
         $fields = $request->validate([
             'name' => 'required',
-            'description' => 'required'
+            'description' => 'required',
         ]);
         $godown->update($fields);
+
         return redirect()->route('godown.index');
     }
 
@@ -82,6 +85,7 @@ class GodownController extends Controller
     public function destroy(Godown $godown)
     {
         $godown->delete();
+
         return redirect()->route('godown.index');
     }
 }

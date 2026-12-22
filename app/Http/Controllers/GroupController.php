@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Group;
 use Illuminate\Http\Request;
 
+/** Manages item groups used to classify inventory. */
 class GroupController extends Controller
 {
     /**
@@ -13,6 +14,7 @@ class GroupController extends Controller
     public function index()
     {
         $groups = Group::all();
+
         return view('group.index', compact('groups'));
     }
 
@@ -30,8 +32,8 @@ class GroupController extends Controller
     public function store(Request $request)
     {
         $fields = $request->validate([
-            'name'=>'required',
-            'description'=> 'required'
+            'name' => 'required',
+            'description' => 'required',
         ]);
         $group = Group::create($fields);
 
@@ -69,12 +71,13 @@ class GroupController extends Controller
     public function update(Request $request, Group $group)
     {
         $fields = $request->validate([
-            'name'=>'required',
-            'description'=> 'required'
+            'name' => 'required',
+            'description' => 'required',
         ]);
         $group->update($fields);
+
         return redirect()->route('group.index');
-        
+
     }
 
     /**
@@ -83,6 +86,7 @@ class GroupController extends Controller
     public function destroy(Group $group)
     {
         $group->delete();
+
         return redirect()->route('group.index');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** A unit of measure used by inventory items. */
 class Uom extends Model
 {
     /** @use HasFactory<\Database\Factories\UomFactory> */
@@ -12,10 +13,11 @@ class Uom extends Model
 
     protected $fillable = [
         'name',
-        'description'
+        'description',
     ];
 
-    public function item () {
+    public function item()
+    {
         return $this->hasMany(Item::class);
     }
 }

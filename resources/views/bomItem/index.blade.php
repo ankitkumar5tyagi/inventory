@@ -1,7 +1,9 @@
 <x-Layout title="BOM Items">
     <div class="page-header">
         <div><h1>BOM Items</h1><p>Define item consumption for each bill of material.</p></div>
-        <a class="btn" href="{{ route('bomItem.create') }}">Add BOM Item</a>
+        @can('bom_items.create')
+            <a class="btn" href="{{ route('bomItem.create') }}">Add BOM Item</a>
+        @endcan
     </div>
     <section class="content-card table-wrap">
         <table>
@@ -9,16 +11,32 @@
             <tbody>
                 @forelse ($bomItems as $bomItem)
                     <tr onclick="window.location='{{ route('bom.show', $bomItem->bom) }}'" style="cursor: pointer;">
-                        <td><strong>{{ $bomItem->bom_number }}</strong></td>
-                        <td>{{ $bomItem->item->name }} ({{ $bomItem->item->code }})</td>
+                        <td>
+                            @if (Auth::user()->canAccess('boms.view'))
+                                <a href="{{ route('bom.show', $bomItem->bom) }}"><strong>{{ $bomItem->bom->bom_number }}</strong></a>
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td>
+                            @if (Auth::user()->canAccess('items.view'))
+                                <a href="{{ route('item.show', $bomItem->item) }}">{{ $bomItem->item->name }} ({{ $bomItem->item->code }})</a>
+                            @else
+                                —
+                            @endif
+                        </td>
                         <td>{{ $bomItem->consumption_per_unit }}</td>
                         <td class="table-actions">
-                            <a class="warningbtn" href="{{ route('bomItem.edit', $bomItem) }}">Edit</a>
-                            <form action="{{ route('bomItem.destroy', $bomItem) }}" method="POST">
-                                @csrf
-                                @method('DELETE')
-                                <button class="dangerbtn" type="submit">Delete</button>
-                            </form>
+                            @can('bom_items.edit')
+                                <a class="warningbtn" href="{{ route('bomItem.edit', $bomItem) }}">Edit</a>
+                            @endcan
+                            @can('bom_items.delete')
+                                <form action="{{ route('bomItem.destroy', $bomItem) }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="dangerbtn" type="submit">Delete</button>
+                                </form>
+                            @endcan
                         </td>
                     </tr>
                 @empty

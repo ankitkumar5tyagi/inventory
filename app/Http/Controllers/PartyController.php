@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Party;
 use App\Models\partyGroup;
-use Database\Seeders\PartyGroupSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 
+/** Manages parties and the party CSV export. */
 class PartyController extends Controller
 {
     /**
@@ -16,25 +16,29 @@ class PartyController extends Controller
     public function index()
     {
         $parties = Party::with('partyGroup')->get();
-        return view('party.index' , ['parties' => $parties]);
+
+        return view('party.index', ['parties' => $parties]);
     }
 
-    public function addParty(Request $request) 
+    public function addParty(Request $request)
     {
         $partyGroup_id = $request->get('partyGroup');
         $partyGroup = partyGroup::findOrFail($partyGroup_id);
         $partyGroups = PartyGroup::all();
+
         return view('party.create', compact('partyGroup', 'partyGroups'));
     }
+
     /**
      * Show the form for creating a new resource.
      */
     public function create()
     {
         $partyGroups = PartyGroup::all();
-        $partyGroup = new \stdClass();
-        $partyGroup->id = "na";
-        return view ('party.create', compact('partyGroups','partyGroup'));
+        $partyGroup = new \stdClass;
+        $partyGroup->id = 'na';
+
+        return view('party.create', compact('partyGroups', 'partyGroup'));
     }
 
     /**
@@ -43,18 +47,18 @@ class PartyController extends Controller
     public function store(Request $request)
     {
         $field = $request->validate([
-            'party_group_id'=>'required',
+            'party_group_id' => 'required',
             'name' => 'required|max:20',
-            'email'=> 'nullable|email|unique:parties',
+            'email' => 'nullable|email|unique:parties',
             'phone' => 'nullable|digits:10',
             'address' => 'nullable',
             'company' => 'nullable',
             'pan' => 'nullable',
             'gst' => 'nullable',
-            'status' => 'nullable'
+            'status' => 'nullable',
         ]);
-         
-        $party = new Party();
+
+        $party = new Party;
         $party->party_group_id = $request->party_group_id;
         $party->name = $request->name;
         $party->email = $request->email;
@@ -81,7 +85,12 @@ class PartyController extends Controller
      */
     public function show(Party $party)
     {
-        $party->load(['partyGroup', 'voucherEntry.voucher', 'projects.bom', 'projects.projectGroup']);
+        $relations = ['partyGroup', 'voucherEntry.voucher', 'projects.bom', 'projects.projectGroup'];
+        if (request()->user()->canAccess('items.view')) {
+            $relations[] = 'suppliedItems.category';
+            $relations[] = 'suppliedItems.uom';
+        }
+        $party->load($relations);
 
         return view('party.show', compact('party'));
     }
@@ -91,7 +100,9 @@ class PartyController extends Controller
      */
     public function edit(Party $party)
     {
-        return view('party.edit', compact('party'));
+        $partyGroups = PartyGroup::orderBy('name')->get();
+
+        return view('party.edit', compact('party', 'partyGroups'));
     }
 
     /**
@@ -100,18 +111,19 @@ class PartyController extends Controller
     public function update(Request $request, Party $party)
     {
         $field = $request->validate([
-            'party_group_id'=>'required',
+            'party_group_id' => 'required',
             'name' => 'required|max:20',
-            'email'=> 'nullable|email',
+            'email' => 'nullable|email',
             'phone' => 'nullable|digits:10',
             'address' => 'nullable',
             'company' => 'nullable',
             'pan' => 'nullable',
             'gst' => 'nullable',
-            'status' => 'nullable'
+            'status' => 'nullable',
         ]);
 
         $party->update($field);
+
         return redirect()->route('partyGroup.show', $party->party_group_id);
     }
 
@@ -121,6 +133,7 @@ class PartyController extends Controller
     public function destroy(Party $party)
     {
         $party->delete();
+
         return redirect()->route('partyGroup.show', $party->party_group_id);
     }
 
@@ -128,13 +141,13 @@ class PartyController extends Controller
     {
         $parties = Party::all();
 
-        $filename = "parties.csv";
+        $filename = 'parties.csv';
         $headers = [
-            "Content-type" => "text/csv",
-            "Content-Disposition" => "attachment; filename=$filename",
-            "Pragma" => "no-cache",
-            "Cache-Control" => "must-revalidate, post-check=0, pre-check=0",
-            "Expires" => "0"
+            'Content-type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename=$filename",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
         ];
 
         $columns = ['Name', 'Email', 'Phone', 'Address', 'Company', 'Status'];
@@ -150,7 +163,7 @@ class PartyController extends Controller
                     $party->phone,
                     $party->address,
                     $party->company,
-                    $party->status ? 'Active' : 'Inactive' // Optional status label
+                    $party->status ? 'Active' : 'Inactive', // Optional status label
                 ]);
             }
 
@@ -159,5 +172,4 @@ class PartyController extends Controller
 
         return Response::stream($callback, 200, $headers);
     }
-
 }

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** A storage location that contains inventory items. */
 class Godown extends Model
 {
     /** @use HasFactory<\Database\Factories\GodownFactory> */
@@ -12,10 +13,11 @@ class Godown extends Model
 
     protected $fillable = [
         'name',
-        'description'
+        'description',
     ];
 
-    public function item () {
+    public function item()
+    {
         return $this->hasMany(Item::class);
     }
 }

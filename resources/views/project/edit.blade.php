@@ -14,7 +14,7 @@
                 <div class="select-with-action">
                     <select id="customer_id" name="customer_id" required>
                         @foreach ($customers as $customer)
-                            <option value="{{ $customer->id }}" {{ old('customer_id', $project->customer_id) == $customer->id ? 'selected' : '' }}>{{ $customer->name }}</option>
+                            <option value="{{ $customer->id }}" {{ old('customer_id', $project->customer_id) == $customer->id ? 'selected' : '' }}>{{ $customer->name }} — {{ $customer->partyGroup->name }}</option>
                         @endforeach
                     </select>
                     <x-quick-add-button entity="customer" target="customer_id" label="Customer" />
@@ -24,9 +24,10 @@
             <div class="inputdiv">
                 <label for="bom_number">BOM</label>
                 <div class="select-with-action">
+                    {{-- Submit the editable BOM number; the controller stores its stable ID. --}}
                     <select id="bom_number" name="bom_number" required>
                         @foreach ($boms as $bom)
-                            <option value="{{ $bom->bom_number }}" {{ old('bom_number', $project->bom_number) == $bom->bom_number ? 'selected' : '' }}>{{ $bom->bom_number }} — {{ $bom->fg_name }}</option>
+                            <option value="{{ $bom->bom_number }}" {{ old('bom_number', $project->bom->bom_number) == $bom->bom_number ? 'selected' : '' }}>{{ $bom->bom_number }} — {{ $bom->fg_name }}</option>
                         @endforeach
                     </select>
                     <x-quick-add-button entity="bom" target="bom_number" label="BOM" />

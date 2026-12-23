@@ -15,6 +15,8 @@
                 <strong>No groups in this type</strong>
                 <p>Select another type or show all groups.</p>
             @endif
+
+            <a href="{{ route('partyGroup.create') }}" class="btn btn-primary">Add Party Group</a>
         </section>
     @else
         <nav class="party-group-type-filter" aria-label="Filter party groups by type">
@@ -27,7 +29,9 @@
                     {{ $groupType->type ?? 'Unclassified' }} <span>{{ $groupType->party_groups_count }}</span>
                 </a>
             @endforeach
+            <a href="{{ route('partyGroup.create') }}" class="btn btn-primary">Add Party Group</a>
         </nav>
+        
 
         <section class="directory-card-grid" aria-label="Party groups">
             @foreach ($partyGroups as $partyGroup)

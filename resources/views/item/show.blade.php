@@ -73,7 +73,7 @@
         <div class="page-header" style="margin-top: 28px"><div><h2>Voucher Transactions</h2></div></div>
         <section class="content-card table-wrap">
             <table>
-                <thead><tr><th>Voucher Type</th><th>Voucher Number</th><th>Party</th><th>Date</th><th>Quantity</th><th>UOM</th><th>Rate</th></tr></thead>
+                <thead><tr><th>Voucher Type</th><th>Voucher Number</th><th>Party</th><th>Date</th><th>Quantity</th><th>UOM</th><th>Rate</th><th>Received By</th><th>Authorized By</th><th>Project</th></tr></thead>
                 <tbody>
                     @forelse ($item->voucherItem as $voucherItem)
                         <tr>
@@ -102,9 +102,12 @@
                             <td>{{ $voucherItem->quantity }}</td>
                             <td>{{ $voucherItem->uom }}</td>
                             <td>{{ $voucherItem->rate }}</td>
+                            <td>{{ $voucherItem->receivedBy->name ?? '—' }}</td>
+                            <td>{{ $voucherItem->voucherEntry->authorizedBy->name ?? '—' }}</td>
+                            <td>{{ $voucherItem->voucherEntry->project->project_number ?? '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7">No voucher transactions are linked to this item.</td></tr>
+                        <tr><td colspan="10">No voucher transactions are linked to this item.</td></tr>
                     @endforelse
                 </tbody>
             </table>

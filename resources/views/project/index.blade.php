@@ -10,7 +10,7 @@
         <div class="table-toolbar">
             <h2>Project Groups</h2>
             @can('project_groups.create')
-                <a class="text-link" href="{{ route('projectGroup.create') }}">Add Project Group</a>
+                <a class="btn btn-primary" href="{{ route('projectGroup.create') }}">Add Project Group</a>
             @endcan
         </div>
         @if ($projectGroups->isEmpty())

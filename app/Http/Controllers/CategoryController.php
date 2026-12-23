@@ -65,8 +65,10 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
-        Category::destroy($category->id);
+        if (! $this->deleteUnlessReferenced($category)) {
+            return back()->with('error', 'This category is in use and cannot be deleted.');
+        }
 
-        return redirect()->route('category.index');
+        return redirect()->route('category.index')->with('success', 'Category deleted successfully.');
     }
 }

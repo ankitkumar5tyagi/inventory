@@ -84,8 +84,10 @@ class GodownController extends Controller
      */
     public function destroy(Godown $godown)
     {
-        $godown->delete();
+        if (! $this->deleteUnlessReferenced($godown)) {
+            return back()->with('error', 'This godown is in use and cannot be deleted.');
+        }
 
-        return redirect()->route('godown.index');
+        return redirect()->route('godown.index')->with('success', 'Godown deleted successfully.');
     }
 }

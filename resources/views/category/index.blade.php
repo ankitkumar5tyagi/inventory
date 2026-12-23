@@ -15,6 +15,9 @@
             <p>Create a category to organize your items.</p>
         </section>
     @else
+        @can('categories.delete')
+            <x-bulk-delete-form id="bulk-delete-categories" :action="route('bulkDelete', ['entity' => 'category'])" label="categories" />
+        @endcan
         <section class="directory-card-grid" aria-label="Categories">
             @foreach ($categories as $category)
                 <article class="directory-card">
@@ -30,6 +33,9 @@
                     </a>
                     <p class="directory-card-description">{{ $category->description ?: 'No description provided.' }}</p>
                     <div class="directory-card-actions">
+                        @can('categories.delete')
+                            <x-bulk-delete-checkbox form="bulk-delete-categories" :value="$category->id" :label="$category->name" />
+                        @endcan
                         @can('categories.edit')
                             <a class="warningbtn" href="{{ route('category.edit', $category) }}">Edit</a>
                         @endcan

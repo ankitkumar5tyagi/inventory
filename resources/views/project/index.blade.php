@@ -19,6 +19,9 @@
                 <p>Create a project group to organize projects.</p>
             </section>
         @else
+            @can('project_groups.delete')
+                <x-bulk-delete-form id="bulk-delete-project-groups-on-projects" :action="route('bulkDelete', ['entity' => 'projectGroup'])" label="project groups" />
+            @endcan
             <section class="project-group-list" aria-label="Project groups">
                 @foreach ($projectGroups as $projectGroup)
                     <article class="project-group-card">
@@ -35,6 +38,9 @@
                             <svg class="project-group-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                         </a>
                         <div class="project-group-actions">
+                            @can('project_groups.delete')
+                                <x-bulk-delete-checkbox form="bulk-delete-project-groups-on-projects" :value="$projectGroup->id" :label="$projectGroup->name" />
+                            @endcan
                             @can('project_groups.edit')
                                 <a class="warningbtn" href="{{ route('projectGroup.edit', $projectGroup) }}">Edit</a>
                             @endcan
@@ -58,9 +64,13 @@
             <span>{{ $projects->count() }} {{ \Illuminate\Support\Str::plural('project', $projects->count()) }}</span>
         </div>
         <section class="content-card table-wrap" aria-label="Recorded projects">
+            @can('projects.delete')
+                <x-bulk-delete-form id="bulk-delete-projects" :action="route('bulkDelete', ['entity' => 'project'])" label="projects" />
+            @endcan
             <table>
                 <thead>
                     <tr>
+                        @can('projects.delete')<th>Select</th>@endcan
                         <th>Project Number</th>
                         <th>Customer</th>
                         @can('boms.view')<th>BOM</th>@endcan
@@ -72,6 +82,9 @@
                 <tbody>
                     @forelse ($projects as $project)
                         <tr onclick="window.location='{{ route('project.show', $project) }}'" style="cursor: pointer;">
+                            @can('projects.delete')
+                                <td><x-bulk-delete-checkbox form="bulk-delete-projects" :value="$project->id" :label="$project->project_number" /></td>
+                            @endcan
                             <td><strong>{{ $project->project_number }}</strong></td>
                             <td>
                                 @if (Auth::user()->canAccess('parties.view') && $project->customer)
@@ -111,7 +124,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="{{ Auth::user()->canAccess('boms.view') ? 6 : 5 }}">No projects have been created yet.</td></tr>
+                        <tr><td colspan="{{ (Auth::user()->canAccess('boms.view') ? 6 : 5) + (Auth::user()->canAccess('projects.delete') ? 1 : 0) }}">No projects have been created yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

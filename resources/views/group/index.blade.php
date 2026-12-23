@@ -15,6 +15,9 @@
             <p>Create a group to organize your items.</p>
         </section>
     @else
+        @can('groups.delete')
+            <x-bulk-delete-form id="bulk-delete-groups" :action="route('bulkDelete', ['entity' => 'group'])" label="groups" />
+        @endcan
         <section class="directory-card-grid" aria-label="Groups">
             @foreach ($groups as $group)
                 <article class="directory-card">
@@ -30,6 +33,9 @@
                     </a>
                     <p class="directory-card-description">{{ $group->description ?: 'No description provided.' }}</p>
                     <div class="directory-card-actions">
+                        @can('groups.delete')
+                            <x-bulk-delete-checkbox form="bulk-delete-groups" :value="$group->id" :label="$group->name" />
+                        @endcan
                         @can('groups.edit')
                             <a class="warningbtn" href="{{ route('group.edit', $group) }}">Edit</a>
                         @endcan

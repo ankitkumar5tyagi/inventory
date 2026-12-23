@@ -156,8 +156,11 @@ class VoucherEntryController extends Controller
      */
     public function destroy(VoucherEntry $voucherEntry)
     {
-        $voucherEntry->delete();
+        $voucherId = $voucherEntry->voucher_id;
+        if (! $this->deleteUnlessReferenced($voucherEntry)) {
+            return back()->with('error', 'This voucher entry has items and cannot be deleted.');
+        }
 
-        return redirect()->route('voucher.show', $voucherEntry->voucher_id);
+        return redirect()->route('voucher.show', $voucherId)->with('success', 'Voucher entry deleted successfully.');
     }
 }

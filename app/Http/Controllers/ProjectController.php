@@ -101,7 +101,9 @@ class ProjectController extends Controller
 
     public function destroy(Project $project)
     {
-        $project->delete();
+        if (! $this->deleteUnlessReferenced($project)) {
+            return back()->with('error', 'This project is in use and cannot be deleted.');
+        }
 
         return redirect()->route('project.index')->with('success', 'Project deleted successfully.');
     }

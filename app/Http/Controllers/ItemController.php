@@ -221,9 +221,11 @@ class ItemController extends Controller
      */
     public function destroy(Item $item)
     {
-        $item->delete();
+        if (! $this->deleteUnlessReferenced($item)) {
+            return back()->with('error', 'This item is in use and cannot be deleted.');
+        }
 
-        return redirect()->route('item.index');
+        return redirect()->route('item.index')->with('success', 'Item deleted successfully.');
     }
 
     public function export(): StreamedResponse

@@ -264,7 +264,9 @@ class VoucherItemController extends Controller
     public function destroy(VoucherItem $voucherItem)
     {
         $voucherEntryId = $voucherItem->voucher_entry_id;
-        $voucherItem->delete();
+        if (! $this->deleteUnlessReferenced($voucherItem)) {
+            return back()->with('error', 'This voucher item is in use and cannot be deleted.');
+        }
 
         return redirect()->route('voucherEntry.show', $voucherEntryId)
             ->with('success', 'Voucher item deleted successfully.');

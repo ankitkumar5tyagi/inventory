@@ -118,8 +118,10 @@ class PartyGroupController extends Controller
      */
     public function destroy(partyGroup $partyGroup)
     {
-        $partyGroup->delete();
+        if (! $this->deleteUnlessReferenced($partyGroup)) {
+            return back()->with('error', 'This party group is in use and cannot be deleted.');
+        }
 
-        return redirect()->route('partyGroup.index');
+        return redirect()->route('partyGroup.index')->with('success', 'Party group deleted successfully.');
     }
 }

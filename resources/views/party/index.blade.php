@@ -20,6 +20,9 @@
             <p>Add a party to get started.</p>
         </section>
     @else
+        @can('parties.delete')
+            <x-bulk-delete-form id="bulk-delete-parties" :action="route('bulkDelete', ['entity' => 'party'])" label="parties" />
+        @endcan
         <section class="directory-card-grid" aria-label="Parties">
             @foreach ($parties as $party)
                 <article class="directory-card">
@@ -62,6 +65,9 @@
                         @endif
                     </dl>
                     <div class="directory-card-actions">
+                        @can('parties.delete')
+                            <x-bulk-delete-checkbox form="bulk-delete-parties" :value="$party->id" :label="$party->name" />
+                        @endcan
                         @can('parties.edit')
                             <a class="warningbtn" href="{{ route('party.edit', $party) }}">Edit</a>
                         @endcan

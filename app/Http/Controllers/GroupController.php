@@ -85,8 +85,10 @@ class GroupController extends Controller
      */
     public function destroy(Group $group)
     {
-        $group->delete();
+        if (! $this->deleteUnlessReferenced($group)) {
+            return back()->with('error', 'This group is in use and cannot be deleted.');
+        }
 
-        return redirect()->route('group.index');
+        return redirect()->route('group.index')->with('success', 'Group deleted successfully.');
     }
 }

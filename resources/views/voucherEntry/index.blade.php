@@ -5,9 +5,13 @@
             <a class="btn" href="{{ route('voucherEntry.create') }}">Add New Voucher</a>
         @endcan
     </div>
+    @can('voucher_entries.delete')
+        <x-bulk-delete-form id="bulk-delete-voucher-entries" :action="route('bulkDelete', ['entity' => 'voucherEntry'])" label="voucher entries" />
+    @endcan
     <table>
         <thead>
             <tr>
+                @can('voucher_entries.delete')<th>Select</th>@endcan
                 <th>Voucher No</th>
                 <th>Voucher Type</th>
                 <th>Party</th>
@@ -20,6 +24,9 @@
         <tbody>
             @forelse ($voucherEntries as $voucherEntry)
                 <tr onclick="window.location='{{ route('voucherEntry.show', $voucherEntry) }}'" style="cursor: pointer;">
+                    @can('voucher_entries.delete')
+                        <td><x-bulk-delete-checkbox form="bulk-delete-voucher-entries" :value="$voucherEntry->id" :label="$voucherEntry->voucher_no" /></td>
+                    @endcan
                     <td><strong>{{ $voucherEntry->voucher_no }}</strong></td>
                     <td>
                         @if (Auth::user()->canAccess('voucher_types.view'))
@@ -64,7 +71,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7">No voucher entries have been recorded yet.</td></tr>
+            <tr><td colspan="{{ Auth::user()->canAccess('voucher_entries.delete') ? 8 : 7 }}">No voucher entries have been recorded yet.</td></tr>
             @endforelse
         </tbody>
     </table>

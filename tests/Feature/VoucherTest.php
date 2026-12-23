@@ -190,3 +190,44 @@ test('voucher entry create and update persist only validated item lines', functi
         'rate' => 12,
     ]);
 });
+
+test('voucher entry create shows validation errors and retains item lines after redirect', function () {
+    $user = User::factory()->create();
+    $partyGroup = PartyGroup::create(['name' => 'Suppliers', 'type' => 'Supplier']);
+    $party = $partyGroup->party()->create(['name' => 'Example Supplier']);
+    $voucher = Voucher::create(['name' => 'Purchase', 'type' => 'Inbound']);
+    $uom = Uom::create(['name' => 'PCS', 'description' => 'Pieces']);
+    $group = Group::create(['name' => 'General', 'description' => 'General items']);
+    $category = Category::create(['name' => 'General']);
+    $godown = Godown::create(['name' => 'Main', 'description' => 'Main storage']);
+    $item = $user->item()->create([
+        'code' => 'VOUCHER-ITEM',
+        'name' => 'Test item',
+        'uom_id' => $uom->id,
+        'group_id' => $group->id,
+        'category_id' => $category->id,
+        'godown_id' => $godown->id,
+        'status' => true,
+    ]);
+    $formUrl = route('addVoucherEntry', ['voucher' => $voucher->id]);
+
+    $this->actingAs($user)
+        ->from($formUrl)
+        ->post(route('voucherEntry.store'), [
+            'voucher_id' => $voucher->id,
+            'date' => '2026-12-01',
+            'voucher_no' => 'PUR-101',
+            'party_id' => $party->id,
+            'voucherItems' => [
+                ['item_id' => $item->id, 'quantity' => 2, 'uom' => 'PCS', 'rate' => ''],
+            ],
+        ])
+        ->assertRedirect($formUrl)
+        ->assertSessionHasErrors(['voucherItems.0.rate']);
+
+    $this->get($formUrl)
+        ->assertOk()
+        ->assertSee('Could not save the voucher entry')
+        ->assertSee('name="voucher_no" value="PUR-101"', false)
+        ->assertSee('name="voucherItems[0][quantity]" value="2"', false);
+});

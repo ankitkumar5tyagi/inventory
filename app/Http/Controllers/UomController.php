@@ -84,8 +84,10 @@ class UomController extends Controller
      */
     public function destroy(Uom $uom)
     {
-        $uom->delete();
+        if (! $this->deleteUnlessReferenced($uom)) {
+            return back()->with('error', 'This unit of measure is in use and cannot be deleted.');
+        }
 
-        return redirect()->route('uom.index');
+        return redirect()->route('uom.index')->with('success', 'Unit of measure deleted successfully.');
     }
 }

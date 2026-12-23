@@ -64,9 +64,13 @@
             <h2>Items</h2>
             <span>{{ $items->count() }} {{ \Illuminate\Support\Str::plural('item', $items->count()) }}</span>
         </div>
+        @can('items.delete')
+            <x-bulk-delete-form id="bulk-delete-items" :action="route('bulkDelete', ['entity' => 'item'])" label="items" />
+        @endcan
         <table>
             <thead>
                 <tr>
+                    @can('items.delete')<th>Select</th>@endcan
                     <th>Code</th>
                     <th>Item</th>
                     <th>Category</th>
@@ -79,6 +83,9 @@
             <tbody>
                 @forelse ($items as $item)
                     <tr onclick="window.location='{{ route('item.show', $item) }}'" style="cursor: pointer;">
+                        @can('items.delete')
+                            <td><x-bulk-delete-checkbox form="bulk-delete-items" :value="$item->id" :label="$item->name" /></td>
+                        @endcan
                         <td>{{ $item->code }}</td>
                         <td><strong>{{ $item->name }}</strong></td>
                         <td>
@@ -111,7 +118,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7">No items have been created yet.</td></tr>
+                    <tr><td colspan="{{ Auth::user()->canAccess('items.delete') ? 8 : 7 }}">No items have been created yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

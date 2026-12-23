@@ -33,6 +33,9 @@
         </nav>
         
 
+        @can('party_groups.delete')
+            <x-bulk-delete-form id="bulk-delete-party-groups" :action="route('bulkDelete', ['entity' => 'partyGroup'])" label="party groups" />
+        @endcan
         <section class="directory-card-grid" aria-label="Party groups">
             @foreach ($partyGroups as $partyGroup)
                 <article class="directory-card">
@@ -47,6 +50,9 @@
                         <svg class="directory-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                     </a>
                     <div class="directory-card-actions">
+                        @can('party_groups.delete')
+                            <x-bulk-delete-checkbox form="bulk-delete-party-groups" :value="$partyGroup->id" :label="$partyGroup->name" />
+                        @endcan
                         @can('party_groups.edit')
                             <a class="warningbtn" href="{{ route('partyGroup.edit', $partyGroup) }}">Edit</a>
                         @endcan

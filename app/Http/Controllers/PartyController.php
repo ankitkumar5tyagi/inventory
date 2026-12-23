@@ -132,9 +132,12 @@ class PartyController extends Controller
      */
     public function destroy(Party $party)
     {
-        $party->delete();
+        $partyGroupId = $party->party_group_id;
+        if (! $this->deleteUnlessReferenced($party)) {
+            return back()->with('error', 'This party is in use and cannot be deleted.');
+        }
 
-        return redirect()->route('partyGroup.show', $party->party_group_id);
+        return redirect()->route('partyGroup.show', $partyGroupId)->with('success', 'Party deleted successfully.');
     }
 
     public function export()

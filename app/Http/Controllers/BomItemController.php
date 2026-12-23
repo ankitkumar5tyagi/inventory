@@ -78,7 +78,9 @@ class BomItemController extends Controller
     public function destroy(BomItem $bomItem)
     {
         $bom = $bomItem->bom;
-        $bomItem->delete();
+        if (! $this->deleteUnlessReferenced($bomItem)) {
+            return back()->with('error', 'This BOM item is in use and cannot be deleted.');
+        }
 
         return redirect()->route('bom.show', $bom)->with('success', 'BOM item deleted successfully.');
     }

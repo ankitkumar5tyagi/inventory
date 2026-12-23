@@ -8,10 +8,12 @@
     </div>
 
     <section class="table-card">
+        <x-bulk-delete-form id="bulk-delete-users" :action="route('bulkDelete', ['entity' => 'user'])" label="users" />
         <div class="table-scroll">
             <table>
                 <thead>
                     <tr>
+                        <th>Select</th>
                         <th>Name</th>
                         <th>Email</th>
                         <th>Role</th>
@@ -25,6 +27,7 @@
                 <tbody>
                     @forelse ($users as $user)
                         <tr>
+                            <td><x-bulk-delete-checkbox form="bulk-delete-users" :value="$user->id" :label="$user->name" /></td>
                             <td>{{ $user->name }}</td>
                             <td>{{ $user->email }}</td>
                             <td>{{ $user->is_admin ? 'Administrator' : 'User' }}</td>
@@ -35,7 +38,7 @@
                             <td><a class="warningbtn" href="{{ route('users.edit', $user) }}">Manage</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="8">No users found.</td></tr>
+                        <tr><td colspan="9">No users found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

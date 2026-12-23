@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BulkDeleteController;
 use App\Http\Controllers\BomController;
 use App\Http\Controllers\BomItemController;
 use App\Http\Controllers\CategoryController;
@@ -65,6 +66,13 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/quick-create/{entity}', [QuickCreateController::class, 'config'])->name('quickCreate.config');
+    Route::post('/bulk-delete/{entity}', [BulkDeleteController::class, 'destroy'])
+        ->whereIn('entity', [
+            'category', 'group', 'godown', 'party', 'item', 'uom', 'voucherItem',
+            'voucher', 'voucherEntry', 'partyGroup', 'bom', 'bomItem', 'project',
+            'projectGroup', 'user',
+        ])
+        ->name('bulkDelete');
     Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/profile', [AuthController::class, 'editProfile'])->name('profile.edit');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');

@@ -40,6 +40,24 @@
             </section>
         @endif
     @else
+    @php
+        $voucherItemRows = old('voucherItems');
+        if (!is_array($voucherItemRows) || $voucherItemRows === []) {
+            $voucherItemRows = [[
+                'item_id' => '',
+                'quantity' => '',
+                'uom' => '',
+                'rate' => '',
+                'received_by_user_id' => '',
+            ]];
+        }
+        foreach ($voucherItemRows as $index => $voucherItemRow) {
+            if (!is_array($voucherItemRow)) {
+                $voucherItemRows[$index] = [];
+            }
+        }
+        $nextVoucherItemIndex = max(array_map('intval', array_keys($voucherItemRows))) + 1;
+    @endphp
     <div class="w-4/5 m-auto p-10">
         <h1>Create New {{ $voucher->name }}</h1>
 
@@ -48,26 +66,41 @@
 
             <input type="hidden" name="voucher_id" value="{{ $voucher->id }}">
 
+            @if ($errors->any())
+                <div class="content-card" role="alert">
+                    <strong>Could not save the voucher entry. Please correct these fields:</strong>
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="inputdiv">
                 <label>Date:</label>
-                <input type="date" name="date" value="{{ old('date') }}">
+                <input type="date" name="date" value="{{ old('date') }}" required>
+                @error('date') <span class="text-red-600">{{ $message }}</span> @enderror
             </div>
 
             <div class="inputdiv">
                 <label>Voucher No:</label>
-                <input type="text" name="voucher_no" value="{{ old('voucher_no') }}">
+                <input type="text" name="voucher_no" value="{{ old('voucher_no') }}" required>
+                @error('voucher_no') <span class="text-red-600">{{ $message }}</span> @enderror
             </div>
 
             <div class="inputdiv">
                 <label>Party:</label>
                 <div class="select-with-action">
-                    <select name="party_id">
+                    <select name="party_id" required>
+                        <option value="">Select Party</option>
                         @foreach ($parties as $party)
-                            <option value="{{ $party->id }}">{{ $party->name }} — {{ $party->partyGroup->name }}</option>
+                            <option value="{{ $party->id }}" @selected(old('party_id') == $party->id)>{{ $party->name }} — {{ $party->company}}</option>
                         @endforeach
                     </select>
                     <x-quick-add-button entity="party" label="Party" />
                 </div>
+                @error('party_id') <span class="text-red-600">{{ $message }}</span> @enderror
             </div>
 
             <div class="inputdiv">
@@ -87,7 +120,7 @@
                     <select name="project_id" id="project_id">
                         <option value="">Select Project</option>
                         @foreach ($projects as $project)
-                            <option value="{{ $project->id }}" @selected(old('project_id') == $project->id)>{{ $project->project_number }}</option>
+                            <option value="{{ $project->id }}" @selected(old('project_id') == $project->id)>{{ $project->project_number }} - {{ $project->customer->company }} - {{ $project->bom->fg_name }}   </option>
                         @endforeach
                     </select>
                     <x-quick-add-button entity="project" target="project_id" label="Project" />
@@ -98,52 +131,61 @@
             <div class="inputdiv">
                 <label>Note:</label>
                 <input type="text" name="note" value="{{ old('note') }}">
+                @error('note') <span class="text-red-600">{{ $message }}</span> @enderror
             </div>
 
             {{-- VoucherItem Section --}}
             <h2 class="font-bold mt-6">Voucher Items</h2>
+            @error('voucherItems') <span class="text-red-600">{{ $message }}</span> @enderror
             <div id="voucherItems-container">
+                @foreach ($voucherItemRows as $index => $voucherItemRow)
                 <div class="voucherItem-row voucher-item-entry">
                     <div class="inputdiv">
                         <label>Item:</label>
                         <div class="select-with-action">
-                            <select name="voucherItems[0][item_id]" onchange="updateUOM(this)">
+                            <select name="voucherItems[{{ $index }}][item_id]" onchange="updateUOM(this)" required>
                                 <option value="">Select</option>
                                 @foreach ($items as $item)
-                                    <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}">{{ $item->code }} — {{ $item->name }}</option>
+                                    <option value="{{ $item->id }}" data-uom="{{ $item->uom->name }}" @selected(($voucherItemRow['item_id'] ?? '') == $item->id)>{{ $item->code }} — {{ $item->name }}</option>
                                 @endforeach
                             </select>
                             <x-quick-add-button entity="item" label="Item" />
                         </div>
+                        @error("voucherItems.$index.item_id") <span class="text-red-600">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="inputdiv">
                         <label>Qty:</label>
-                        <input type="text" name="voucherItems[0][quantity]">
+                        <input type="text" name="voucherItems[{{ $index }}][quantity]" value="{{ $voucherItemRow['quantity'] ?? '' }}" required>
+                        @error("voucherItems.$index.quantity") <span class="text-red-600">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="inputdiv">
                         <label>UOM:</label>
-                        <input type="text" class="uom-input" name="voucherItems[0][uom]">
+                        <input type="text" class="uom-input" name="voucherItems[{{ $index }}][uom]" value="{{ $voucherItemRow['uom'] ?? '' }}" required>
+                        @error("voucherItems.$index.uom") <span class="text-red-600">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="inputdiv">
                         <label>Rate:</label>
-                        <input type="text" name="voucherItems[0][rate]">
+                        <input type="text" name="voucherItems[{{ $index }}][rate]" value="{{ $voucherItemRow['rate'] ?? '' }}" required>
+                        @error("voucherItems.$index.rate") <span class="text-red-600">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="inputdiv">
                         <label>Received By:</label>
-                        <select name="voucherItems[0][received_by_user_id]">
+                        <select name="voucherItems[{{ $index }}][received_by_user_id]">
                             <option value="">Select User</option>
                             @foreach ($users as $user)
-                                <option value="{{ $user->id }}" @selected(old('voucherItems.0.received_by_user_id') == $user->id)>{{ $user->name }}</option>
+                                <option value="{{ $user->id }}" @selected(($voucherItemRow['received_by_user_id'] ?? '') == $user->id)>{{ $user->name }}</option>
                             @endforeach
                         </select>
+                        @error("voucherItems.$index.received_by_user_id") <span class="text-red-600">{{ $message }}</span> @enderror
                     </div>
 
                     <button type="button" class="btn" onclick="this.closest('.voucherItem-row').remove()">❌</button>
                 </div>
+                @endforeach
             </div>
             <div class="mt-4">
                 <button type="button" class="btn" onclick="addTransaction()">➕ Add Item</button>
@@ -155,7 +197,7 @@
     </div>
 
     <script>
-        let transactionIndex = 1;
+        let transactionIndex = {{ $nextVoucherItemIndex }};
 
         function addTransaction() {
             const container = document.getElementById('voucherItems-container');

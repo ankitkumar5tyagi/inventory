@@ -107,8 +107,10 @@ class VoucherController extends Controller
      */
     public function destroy(Voucher $voucher)
     {
-        $voucher->delete();
+        if (! $this->deleteUnlessReferenced($voucher)) {
+            return back()->with('error', 'This voucher type is in use and cannot be deleted.');
+        }
 
-        return redirect()->route('voucher.index');
+        return redirect()->route('voucher.index')->with('success', 'Voucher type deleted successfully.');
     }
 }

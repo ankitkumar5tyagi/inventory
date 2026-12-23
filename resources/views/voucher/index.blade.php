@@ -15,6 +15,9 @@
             <p>Create a voucher type to start recording transactions.</p>
         </section>
     @else
+        @can('voucher_types.delete')
+            <x-bulk-delete-form id="bulk-delete-vouchers" :action="route('bulkDelete', ['entity' => 'voucher'])" label="voucher types" />
+        @endcan
         <section class="voucher-card-grid" aria-label="Voucher types">
             @foreach ($vouchers as $voucher)
                 <article class="voucher-type-card">
@@ -35,6 +38,9 @@
                         <svg class="voucher-card-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
                     </a>
                     <div class="voucher-card-actions">
+                        @can('voucher_types.delete')
+                            <x-bulk-delete-checkbox form="bulk-delete-vouchers" :value="$voucher->id" :label="$voucher->name" />
+                        @endcan
                         @can('voucher_types.edit')
                             <a class="warningbtn" href="{{ route('voucher.edit', $voucher) }}">Edit</a>
                         @endcan
@@ -57,9 +63,13 @@
             <span>{{ $voucherEntries->count() }} {{ \Illuminate\Support\Str::plural('entry', $voucherEntries->count()) }}</span>
         </div>
         <section class="content-card table-wrap" aria-label="Recorded vouchers">
+            @can('voucher_entries.delete')
+                <x-bulk-delete-form id="bulk-delete-voucher-entries-on-vouchers" :action="route('bulkDelete', ['entity' => 'voucherEntry'])" label="voucher entries" />
+            @endcan
             <table>
                 <thead>
                     <tr>
+                        @can('voucher_entries.delete')<th>Select</th>@endcan
                         <th>Voucher No</th>
                         <th>Voucher Type</th>
                         <th>Party</th>
@@ -69,6 +79,9 @@
                 <tbody>
                     @forelse ($voucherEntries as $voucherEntry)
                         <tr onclick="window.location='{{ route('voucherEntry.show', $voucherEntry) }}'" style="cursor: pointer;">
+                            @can('voucher_entries.delete')
+                                <td><x-bulk-delete-checkbox form="bulk-delete-voucher-entries-on-vouchers" :value="$voucherEntry->id" :label="$voucherEntry->voucher_no" /></td>
+                            @endcan
                             <td><strong>{{ $voucherEntry->voucher_no }}</strong></td>
                             <td>
                                 @if (Auth::user()->canAccess('voucher_types.view') && $voucherEntry->voucher)
@@ -87,7 +100,7 @@
                             <td>{{ $voucherEntry->date }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4">No voucher entries have been recorded yet.</td></tr>
+                        <tr><td colspan="{{ Auth::user()->canAccess('voucher_entries.delete') ? 5 : 4 }}">No voucher entries have been recorded yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

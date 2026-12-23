@@ -95,7 +95,9 @@ class BomController extends Controller
             return back()->with('error', 'This BOM is in use and cannot be deleted.');
         }
 
-        $bom->delete();
+        if (! $this->deleteUnlessReferenced($bom)) {
+            return back()->with('error', 'This BOM is in use and cannot be deleted.');
+        }
 
         return redirect()->route('bom.index')->with('success', 'BOM deleted successfully.');
     }

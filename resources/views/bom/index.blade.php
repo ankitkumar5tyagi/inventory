@@ -15,9 +15,13 @@
     </div>
 
     <section class="content-card table-wrap">
+        @can('boms.delete')
+            <x-bulk-delete-form id="bulk-delete-boms" :action="route('bulkDelete', ['entity' => 'bom'])" label="BOMs" />
+        @endcan
         <table>
             <thead>
                 <tr>
+                    @can('boms.delete')<th>Select</th>@endcan
                     <th>BOM Number</th>
                     <th>FG Name</th>
                     <th>FG Model</th>
@@ -29,6 +33,9 @@
             <tbody>
                 @forelse ($boms as $bom)
                     <tr onclick="window.location='{{ route('bom.show', $bom) }}'" style="cursor: pointer;">
+                        @can('boms.delete')
+                            <td><x-bulk-delete-checkbox form="bulk-delete-boms" :value="$bom->id" :label="$bom->bom_number" /></td>
+                        @endcan
                         <td><strong>{{ $bom->bom_number }}</strong></td>
                         <td>{{ $bom->fg_name }}</td>
                         <td>{{ $bom->fg_model }}</td>
@@ -48,7 +55,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6">No BOMs have been created yet.</td></tr>
+                    <tr><td colspan="{{ 4 + (Auth::user()->canAccess('boms.delete') ? 1 : 0) + (Auth::user()->canAccess('bom_items.view') ? 1 : 0) + (Auth::user()->canAccess('projects.view') ? 1 : 0) }}">No BOMs have been created yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

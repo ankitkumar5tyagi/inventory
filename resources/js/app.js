@@ -82,6 +82,39 @@ document.querySelectorAll('.main-content table').forEach((table) => {
     });
 });
 
+document.querySelectorAll('[data-bulk-delete-form]').forEach((form) => {
+    const formId = form.id;
+    const selections = Array.from(document.querySelectorAll(`[data-bulk-delete-for="${formId}"]`));
+    const selectAll = document.querySelector(`[data-bulk-select-all="${formId}"]`);
+    const submit = form.querySelector('button[type="submit"]');
+
+    const updateSelectionState = () => {
+        const selectedCount = selections.filter((checkbox) => checkbox.checked).length;
+        if (submit) submit.disabled = selectedCount === 0;
+        if (selectAll) {
+            selectAll.checked = selections.length > 0 && selectedCount === selections.length;
+            selectAll.indeterminate = selectedCount > 0 && selectedCount < selections.length;
+        }
+    };
+
+    selections.forEach((checkbox) => checkbox.addEventListener('change', updateSelectionState));
+    selectAll?.addEventListener('change', () => {
+        selections.forEach((checkbox) => {
+            checkbox.checked = selectAll.checked;
+        });
+        updateSelectionState();
+    });
+
+    form.addEventListener('submit', (event) => {
+        const selectedCount = selections.filter((checkbox) => checkbox.checked).length;
+        if (selectedCount === 0 || !window.confirm(`Delete ${selectedCount} selected record(s)? Records in use will be skipped.`)) {
+            event.preventDefault();
+        }
+    });
+
+    updateSelectionState();
+});
+
 // Keep row-level navigation from intercepting nested controls.
 document.querySelectorAll('tbody tr[onclick] a, tbody tr[onclick] button').forEach((element) => {
     element.addEventListener('click', (event) => event.stopPropagation());

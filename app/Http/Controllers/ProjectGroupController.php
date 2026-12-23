@@ -106,7 +106,9 @@ class ProjectGroupController extends Controller
             return back()->with('error', 'This project group is in use and cannot be deleted.');
         }
 
-        $projectGroup->delete();
+        if (! $this->deleteUnlessReferenced($projectGroup)) {
+            return back()->with('error', 'This project group is in use and cannot be deleted.');
+        }
 
         return redirect()->route('project.index')->with('success', 'Project group deleted successfully.');
     }

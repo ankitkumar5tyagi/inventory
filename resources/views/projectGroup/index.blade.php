@@ -11,6 +11,9 @@
             <p>Create a project group to organize projects.</p>
         </section>
     @else
+        @can('project_groups.delete')
+            <x-bulk-delete-form id="bulk-delete-project-groups" :action="route('bulkDelete', ['entity' => 'projectGroup'])" label="project groups" />
+        @endcan
         <section class="project-group-list" aria-label="Project groups">
             @foreach ($projectGroups as $projectGroup)
                 <article class="project-group-card">
@@ -52,6 +55,9 @@
                         </div>
                     </details>
                     <div class="project-group-actions">
+                        @can('project_groups.delete')
+                            <x-bulk-delete-checkbox form="bulk-delete-project-groups" :value="$projectGroup->id" :label="$projectGroup->name" />
+                        @endcan
                         <a class="text-link" href="{{ route('projectGroup.show', $projectGroup) }}">View group details</a>
                         @can('project_groups.edit')
                             <a class="warningbtn" href="{{ route('projectGroup.edit', $projectGroup) }}">Edit</a>

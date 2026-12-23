@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\partyGroup;
+use App\Models\PartyGroup;
 use Illuminate\Http\Request;
 
 /** Manages party groups and their customer/supplier classifications. */
@@ -81,7 +81,7 @@ class PartyGroupController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(partyGroup $partyGroup)
+    public function show(PartyGroup $partyGroup)
     {
         $partyGroup->load('party.partyGroup');
 
@@ -91,7 +91,7 @@ class PartyGroupController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(partyGroup $partyGroup)
+    public function edit(PartyGroup $partyGroup)
     {
         return view('partyGroup.edit', [
             'partyGroup' => $partyGroup,

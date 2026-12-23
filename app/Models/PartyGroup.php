@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /** A typed group that classifies related parties. */
-class partyGroup extends Model
+class PartyGroup extends Model
 {
     /** @use HasFactory<\Database\Factories\PartyGroupFactory> */
     use HasFactory;

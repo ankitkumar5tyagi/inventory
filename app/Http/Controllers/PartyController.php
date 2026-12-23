@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Party;
-use App\Models\partyGroup;
+use App\Models\PartyGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 
